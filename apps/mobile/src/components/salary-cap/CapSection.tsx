@@ -7,6 +7,7 @@ import { useTalk } from "@/lib/talk";
 import { space } from "@/lib/theme";
 import { Button, ErrorNote, Muted, Section } from "../ui";
 import { CapEditor } from "./CapEditor";
+import { CapLimits } from "./CapLimits";
 import { CapDays, CapMeter } from "./CapMeter";
 
 const RESULT: Record<SalaryCapDto["history"][number]["result"], string> = {
@@ -41,7 +42,7 @@ export function CapSection() {
           <Muted>{capStreakText(streak)}</Muted>
         </>
       )}
-      {open && <CapEditor cap={cap.data} />}
+      {open ? <CapEditor cap={cap.data} /> : <CapLimits habits={habits} />}
       {!open &&
         history.map((w) => (
           <View key={w.start} style={{ flexDirection: "row", gap: space.md }}>

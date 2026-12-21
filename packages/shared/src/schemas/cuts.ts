@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { addDays, daysBetween, isValidDate } from "../dates";
 import { formatTimeOfDay, isAvoid, MINUTES_PER_DAY, type HabitDto } from "./habits";
+import type { HabitPhaseDto } from "./taper";
 
 /**
  * Cut habits (DESIGN.md §7.17): bad habits the player is quitting. Each is an avoid habit where any
@@ -117,6 +118,8 @@ export interface CutDetailDto extends CutDto {
   otherSlips: string[];
   triggers: { trigger: string; blocks: number; slips: number }[];
   pattern: string | null;
+  /** Set when it was moved here from the cap. */
+  before: HabitPhaseDto[];
 }
 
 /** `eventId`: what was just logged, so details can be added to it. */
@@ -216,6 +219,13 @@ export const createCutBodySchema = z
   })
   .refine((b) => b.habitId || b.name, "Name the habit");
 export type CreateCutBody = z.input<typeof createCutBodySchema>;
+
+/** Moves a habit from the cap to cut, from today. */
+export const moveToCutBodySchema = z.object({
+  reason: reasonSchema.default(""),
+  replacementId: z.uuid().nullable().default(null),
+});
+export type MoveToCutBody = z.input<typeof moveToCutBodySchema>;
 
 export const updateCutBodySchema = z
   .object({

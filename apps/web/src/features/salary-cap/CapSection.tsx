@@ -7,6 +7,7 @@ import { useTalk } from "../../lib/talk";
 import { useHashScroll } from "../../components/useHashScroll";
 import { ErrorNote } from "../onboarding/ErrorNote";
 import { CapEditor } from "./CapEditor";
+import { CapLimits } from "./CapLimits";
 import { CapDays, CapMeter } from "./CapMeter";
 
 const RESULT: Record<SalaryCapDto["history"][number]["result"], string> = {
@@ -60,7 +61,7 @@ export function CapSection() {
               <p className="text-sm text-court-300">{capStreakText(streak)}</p>
             </>
           )}
-          {open && <CapEditor cap={cap.data} />}
+          {open ? <CapEditor cap={cap.data} /> : <CapLimits habits={habits} />}
           {!open && history.length > 0 && (
             <ul className="divide-y divide-court-800 border-t border-court-800 text-sm">
               {history.map((w) => (

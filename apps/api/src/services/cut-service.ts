@@ -39,7 +39,9 @@ import * as dayRepo from "../repos/day-repo";
 import * as habitRepo from "../repos/habit-repo";
 import type { HabitRow } from "../repos/habit-repo";
 import * as userRepo from "../repos/user-repo";
+import type { PublicUser } from "../repos/user-repo";
 import { invalidateDecay } from "./decay-service";
+import { loadPhases } from "./habit-phases";
 import { archiveHabit } from "./habit-service";
 
 /**
@@ -76,11 +78,16 @@ interface Loaded {
 }
 
 /** The player's active cut habits with everything logged on them up to today. */
-async function load(db: Database, userId: string): Promise<{ today: string; cuts: Loaded[] }> {
-  const [today, all] = await Promise.all([
-    todayOf(db, userId),
+async function load(
+  db: Database,
+  userId: string,
+): Promise<{ user: PublicUser; today: string; cuts: Loaded[] }> {
+  const [user, all] = await Promise.all([
+    userRepo.findById(db, userId),
     habitRepo.findAllByUser(db, userId),
   ]);
+  if (!user) throw notFound("User not found");
+  const today = localDateIn(user.timezone);
   const habits = all.filter((h) => !h.archivedAt && isCut(configOf(h)));
   const ids = habits.map((h) => h.id);
   const [entries, events] = await Promise.all([
@@ -88,6 +95,7 @@ async function load(db: Database, userId: string): Promise<{ today: string; cuts
     cutRepo.findEvents(db, ids),
   ]);
   return {
+    user,
     today,
     cuts: habits.map((habit) => {
       const cut = configOf(habit).cut!;
@@ -143,9 +151,10 @@ export async function listCuts(db: Database, userId: string, date?: string): Pro
 }
 
 export async function getCut(db: Database, userId: string, id: string): Promise<CutDetailDto> {
-  const { today, cuts } = await load(db, userId);
+  const { user, today, cuts } = await load(db, userId);
   const c = cuts.find((x) => x.habit.id === id);
   if (!c) throw notFound("Habit not found");
+  const before = c.habit.movedFromCapId ? (await loadPhases(db, user)).beforeCut(c.habit) : [];
   const detailed = new Set(c.events.filter((e) => e.kind === "slip").map((e) => e.date));
   return {
     ...toCutDto(c, today, today),
@@ -157,6 +166,7 @@ export async function getCut(db: Database, userId: string, id: string): Promise<
       .reverse(),
     triggers: cutTriggers(c.events),
     pattern: cutPattern(c.events),
+    before,
   };
 }
 
@@ -165,13 +175,19 @@ export async function bestCleanStreak(db: Database, userId: string): Promise<num
   return Math.max(0, ...cuts.map((c) => cutStreaks(c.habit.startsOn, today, c.slipDates).best));
 }
 
+export function checkCutRoom(habits: HabitRow[]) {
+  if (habits.filter((h) => !h.archivedAt && isCut(configOf(h))).length >= MAX_CUTS) {
+    throw conflict(`Up to ${MAX_CUTS} habits at a time`);
+  }
+}
+
 function checkStart(startsOn: string, today: string) {
   if (startsOn > today) throw badRequest("Pick today or an earlier day");
   if (startsOn < EARLIEST_START) throw badRequest("Pick a later day");
 }
 
 /** The habit to do instead has to be one the player is building. */
-function checkReplacement(habits: HabitRow[], id: string | null) {
+export function checkReplacement(habits: HabitRow[], id: string | null) {
   if (!id) return;
   const habit = habits.find((h) => h.id === id && !h.archivedAt);
   if (!habit || isAvoid(configOf(habit))) throw badRequest("Pick one of your regular habits");
@@ -187,9 +203,7 @@ export async function createCut(
     habitRepo.findAllByUser(db, userId),
   ]);
   const active = habits.filter((h) => !h.archivedAt);
-  if (active.filter((h) => isCut(configOf(h))).length >= MAX_CUTS) {
-    throw conflict(`Up to ${MAX_CUTS} habits at a time`);
-  }
+  checkCutRoom(habits);
   if (input.startsOn) checkStart(input.startsOn, today);
   checkReplacement(habits, input.replacementId);
   const cut: HabitCut = { reason: input.reason, replacementId: input.replacementId };
@@ -225,7 +239,7 @@ export async function createCut(
   return getCut(db, userId, created.id);
 }
 
-async function requireCut(db: Database, userId: string, id: string) {
+export async function requireCut(db: Database, userId: string, id: string) {
   const habit = await habitRepo.findById(db, userId, id);
   if (!habit || habit.archivedAt || !isCut(configOf(habit))) throw notFound("Habit not found");
   return habit;
@@ -242,7 +256,16 @@ export async function updateCut(
     const problem = cutHabitProblem(input.name);
     if (problem) throw badRequest(problem);
   }
-  if (input.startsOn) checkStart(input.startsOn, await todayOf(db, userId));
+  if (input.startsOn && input.startsOn !== habit.startsOn) {
+    checkStart(input.startsOn, await todayOf(db, userId));
+    // Before it moved, what was used is on the cap, so those days can't count as clean.
+    if (habit.movedFromCapId) {
+      const user = await userRepo.findById(db, userId);
+      if (input.startsOn < localDateIn(user!.timezone, habit.createdAt)) {
+        throw badRequest("It was on the cap before then");
+      }
+    }
+  }
   if (input.replacementId) {
     checkReplacement(await habitRepo.findAllByUser(db, userId), input.replacementId);
   }
@@ -400,7 +423,9 @@ export const CUTS_WEEK_HEADING =
 
 export const CUTS_COACH_HEADING =
   `Quitting (${CUT_RULES}. They log urges and slips themselves on Today or the Habits page. Help ` +
-  "them plan for the times and triggers that are hard, and lean on their own reason. " +
+  "them plan for the times and triggers that are hard, and lean on their own reason. If they keep " +
+  "slipping and ask what to do, one option is putting it back on the Salary Cap from its page; " +
+  "never suggest that for alcohol, nicotine or drugs. " +
   `${CUT_TONE}. For alcohol or drugs, never write a plan for cutting down or stopping: heavy use ` +
   "can be dangerous to stop suddenly, so point them to a doctor)";
 

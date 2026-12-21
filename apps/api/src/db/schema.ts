@@ -414,6 +414,8 @@ export const habits = pgTable(
     /** Top-level habits only; deleting the bucket leaves its habits unfiled. */
     bucketId: uuid().references(() => habitBuckets.id, { onDelete: "set null" }),
     archivedAt: timestamp({ withTimezone: true }),
+    /** The capped habit this was before it was cut (§7.17). */
+    movedFromCapId: uuid().references((): AnyPgColumn => cappedHabits.id, { onDelete: "set null" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -532,10 +534,33 @@ export const cappedHabits = pgTable(
     unit: text(),
     /** Off the list; what it cost in past weeks still counts there. */
     archivedAt: timestamp({ withTimezone: true }),
+    /** The cut habit this was before it went back on the cap. */
+    movedFromHabitId: uuid().references((): AnyPgColumn => habits.id, { onDelete: "set null" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [index().on(t.userId)],
+);
+
+/**
+ * Every weekly limit a capped habit has had, read like `cap_hits`. A step and an interval make it
+ * a taper, whose later weeks are computed (`limitForWeek` in @rlo/shared).
+ */
+export const capLimits = pgTable(
+  "cap_limits",
+  {
+    id: id(),
+    habitId: uuid()
+      .notNull()
+      .references(() => cappedHabits.id, { onDelete: "cascade" }),
+    fromDate: date().notNull(),
+    /** In the habit's units: days for check, minutes for time. Null removes the limit. */
+    weekly: integer(),
+    step: integer(),
+    everyWeeks: smallint(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex().on(t.habitId, t.fromDate)],
 );
 
 /** Every cap hit a habit has had: the latest set by a week's end applies to that whole week. */
