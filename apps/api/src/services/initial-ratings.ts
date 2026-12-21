@@ -2,6 +2,8 @@ import {
   clampRating,
   DECAY_LIMITS,
   initialRatingsOutputSchema,
+  RATING_MIN,
+  RATING_TYPICAL,
   type Confidence,
   type DecayRuleDto,
 } from "@rlo/shared";
@@ -41,7 +43,7 @@ export function normalizeInitialRatings(
   for (const r of output.ratings) {
     const nodeId = idByRef.get(r.ref.trim());
     if (!nodeId || !leafIds.has(nodeId) || ratings.some((x) => x.nodeId === nodeId)) continue;
-    const value = round(clampRating(Number.isFinite(r.value) ? r.value : 50), 1);
+    const value = round(clampRating(Number.isFinite(r.value) ? r.value : RATING_TYPICAL), 1);
     const { graceDays, perDay } = DECAY_LIMITS;
     ratings.push({
       nodeId,
@@ -51,7 +53,10 @@ export function normalizeInitialRatings(
       decay: {
         graceDays: Math.round(clamp(r.decayGraceDays, graceDays.min, graceDays.max)),
         perDay: round(clamp(r.decayPerDay, perDay.min, perDay.max), 2),
-        floor: round(clamp(Number.isFinite(r.decayFloor) ? r.decayFloor : 0, 0, value), 1),
+        floor: round(
+          clamp(Number.isFinite(r.decayFloor) ? r.decayFloor : RATING_MIN, RATING_MIN, value),
+          1,
+        ),
         notes: "",
       },
     });

@@ -3,9 +3,9 @@ import { normalizeWeights, ratingTier } from "./math";
 
 describe("ratingTier", () => {
   it.each([
-    [0, "red"],
-    [59.99, "red"],
-    [60, "orange"],
+    [25, "red"],
+    [49.99, "red"],
+    [50, "orange"],
     [79.9, "yellow"],
     [85, "green"],
     [90, "purple"],

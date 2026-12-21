@@ -1,10 +1,11 @@
+import { RATING_MIN, RATING_TYPICAL } from "./constants";
 import type { Answers, QuestionDto } from "./schemas/questionnaire";
 
 /**
  * The Combine (DESIGN.md §5.1): starting ratings without the AI scout. Standard, behavior-anchored
  * questions with fixed scores, written for every template attribute, plus a generic set for custom
- * attributes. Scores follow the calibration rubric: 50 is a typical adult, 70 clearly above
- * average, 85 the top ~5% and 95 elite.
+ * attributes. Scores follow the calibration rubric (§4.8): 25 is the floor, 60 a typical
+ * adult, 70 clearly above average, 85 the top ~5% and 95 elite.
  */
 
 /** [option label, score], ordered from least to most. */
@@ -29,24 +30,24 @@ export const COMBINE_QUESTIONS: Record<string, readonly CombineQuestion[]> = {
   "fitness.cardio": [
     {
       prompt: "In a typical week, how many days do you do 20+ minutes of cardio?",
-      options: scored(DAYS_A_WEEK, [30, 45, 60, 75, 88]),
+      options: scored(DAYS_A_WEEK, [46, 57, 68, 79, 89]),
     },
     {
       prompt: "How far could you run or jog without stopping right now?",
       options: scored(
         ["I couldn't run a mile", "About a mile", "About 5k", "About 10k", "A half marathon+"],
-        [30, 45, 62, 78, 92],
+        [46, 57, 69, 81, 92],
       ),
     },
   ],
   "fitness.strength": [
     {
       prompt: "How many days a week do you strength train?",
-      options: scored(["0", "1", "2", "3-4", "5+"], [30, 48, 62, 76, 86]),
+      options: scored(["0", "1", "2", "3-4", "5+"], [46, 59, 69, 80, 87]),
     },
     {
       prompt: "How many push-ups can you do in a row with good form?",
-      options: scored(["0-5", "6-15", "16-30", "31-50", "50+"], [32, 48, 64, 80, 92]),
+      options: scored(["0-5", "6-15", "16-30", "31-50", "50+"], [47, 59, 71, 83, 92]),
     },
   ],
   "fitness.mobility": [
@@ -54,14 +55,14 @@ export const COMBINE_QUESTIONS: Record<string, readonly CombineQuestion[]> = {
       prompt: "Standing with straight legs, how far down can you reach?",
       options: scored(
         ["Above my knees", "My shins", "My toes", "Fingertips on the floor", "Palms flat"],
-        [30, 45, 58, 70, 85],
+        [46, 57, 66, 75, 86],
       ),
     },
     {
       prompt: "How often do you stretch or do yoga or mobility work?",
       options: scored(
         ["Never", "A few times a month", "Once a week", "2-3 times a week", "Most days"],
-        [30, 45, 58, 72, 85],
+        [46, 57, 66, 77, 86],
       ),
     },
   ],
@@ -70,35 +71,35 @@ export const COMBINE_QUESTIONS: Record<string, readonly CombineQuestion[]> = {
       prompt: "How often do you play a sport or do something that needs speed and agility?",
       options: scored(
         ["Never", "A few times a year", "Monthly", "Weekly", "Several times a week"],
-        [30, 42, 55, 70, 84],
+        [46, 54, 64, 75, 86],
       ),
     },
     {
       prompt: "Against people your age in a pickup game or a sprint, you'd be…",
       options: scored(
         ["Well below most", "Below average", "About average", "Better than most", "The best"],
-        [30, 42, 52, 70, 88],
+        [46, 54, 62, 75, 89],
       ),
     },
   ],
   "health.sleep": [
     {
       prompt: "On a typical night, how much sleep do you get?",
-      options: scored(["Under 5 hours", "5-6 hours", "6-7 hours", "7-9 hours"], [25, 40, 55, 80]),
+      options: scored(["Under 5 hours", "5-6 hours", "6-7 hours", "7-9 hours"], [43, 53, 64, 83]),
     },
     {
       prompt: "How many nights a week do you sleep and wake within an hour of your usual times?",
-      options: scored(["0-1", "2-3", "4-5", "6", "Every night"], [30, 45, 62, 75, 88]),
+      options: scored(["0-1", "2-3", "4-5", "6", "Every night"], [46, 57, 69, 79, 89]),
     },
   ],
   "health.nutrition": [
     {
       prompt: "How many servings of fruit and vegetables do you eat on a typical day?",
-      options: scored(["0", "1-2", "3-4", "5-6", "7+"], [25, 42, 60, 76, 88]),
+      options: scored(["0", "1-2", "3-4", "5-6", "7+"], [43, 54, 68, 80, 89]),
     },
     {
       prompt: "How many meals a week are fast food, takeout or heavily processed?",
-      options: scored(["10+", "6-9", "3-5", "1-2", "Almost none"], [25, 40, 55, 72, 86]),
+      options: scored(["10+", "6-9", "3-5", "1-2", "Almost none"], [43, 53, 64, 77, 87]),
     },
   ],
   "health.recovery": [
@@ -106,12 +107,12 @@ export const COMBINE_QUESTIONS: Record<string, readonly CombineQuestion[]> = {
       prompt: "How often do you feel stressed or run down?",
       options: scored(
         ["Almost always", "Most days", "A few days a week", "Now and then", "Rarely"],
-        [25, 40, 55, 72, 85],
+        [43, 53, 64, 77, 86],
       ),
     },
     {
       prompt: "How many days a week do you take real downtime (no work, no chores) for an hour+?",
-      options: scored(["0", "1-2", "3-4", "5-6", "Every day"], [30, 45, 60, 74, 84]),
+      options: scored(["0", "1-2", "3-4", "5-6", "Every day"], [46, 57, 68, 78, 86]),
     },
   ],
   "career.skills": [
@@ -119,13 +120,13 @@ export const COMBINE_QUESTIONS: Record<string, readonly CombineQuestion[]> = {
       prompt: "How would people in your field rate your skills?",
       options: scored(
         ["Still learning", "Competent", "Strong", "Among the best on my team", "Recognized expert"],
-        [35, 52, 68, 82, 94],
+        [50, 62, 74, 84, 94],
       ),
     },
     {
       prompt:
         "Hours a week you spend deliberately getting better at your craft, beyond routine work?",
-      options: scored(["0", "1-2", "3-5", "6-10", "10+"], [35, 50, 64, 78, 88]),
+      options: scored(["0", "1-2", "3-5", "6-10", "10+"], [50, 60, 71, 81, 89]),
     },
   ],
   "career.output": [
@@ -133,12 +134,12 @@ export const COMBINE_QUESTIONS: Record<string, readonly CombineQuestion[]> = {
       prompt: "In a typical week, how often do you finish what you planned to get done?",
       options: scored(
         ["Rarely", "Sometimes", "About half the time", "Most weeks", "Almost always"],
-        [30, 45, 55, 72, 86],
+        [46, 57, 64, 77, 87],
       ),
     },
     {
       prompt: "How does your output compare with your peers'?",
-      options: scored(COMPARED, [30, 42, 52, 70, 86]),
+      options: scored(COMPARED, [46, 54, 62, 75, 87]),
     },
   ],
   "career.leadership": [
@@ -146,12 +147,12 @@ export const COMBINE_QUESTIONS: Record<string, readonly CombineQuestion[]> = {
       prompt: "How often do you lead projects, mentor or make calls others follow?",
       options: scored(
         ["Never", "Rarely", "Sometimes", "Often", "It's a core part of my role"],
-        [30, 42, 55, 70, 84],
+        [46, 54, 64, 75, 86],
       ),
     },
     {
       prompt: "How many people regularly come to you for advice or direction at work?",
-      options: scored(["None", "1-2", "3-5", "6-10", "More than 10"], [30, 48, 62, 76, 88]),
+      options: scored(["None", "1-2", "3-5", "6-10", "More than 10"], [46, 59, 69, 80, 89]),
     },
   ],
   "career.growth": [
@@ -159,25 +160,25 @@ export const COMBINE_QUESTIONS: Record<string, readonly CombineQuestion[]> = {
       prompt: "In the last year, your career has…",
       options: scored(
         ["Gone backward", "Stalled", "Held steady", "Taken a clear step up", "Made a big leap"],
-        [30, 42, 55, 72, 86],
+        [46, 54, 64, 77, 87],
       ),
     },
     {
       prompt: "Do you have a clear next step and a plan to get there?",
       options: scored(
         ["No idea yet", "A vague idea", "A clear goal, no plan", "A goal and a plan", "Working it"],
-        [35, 48, 58, 72, 84],
+        [50, 59, 66, 77, 86],
       ),
     },
   ],
   "mind.learning": [
     {
       prompt: "How many books or courses have you finished in the last 3 months?",
-      options: scored(["0", "1", "2-3", "4-6", "7+"], [32, 48, 62, 76, 88]),
+      options: scored(["0", "1", "2-3", "4-6", "7+"], [47, 59, 69, 80, 89]),
     },
     {
       prompt: "How often do you learn something on purpose (reading, courses, practice)?",
-      options: scored(OFTEN, [30, 45, 60, 75, 86]),
+      options: scored(OFTEN, [46, 57, 68, 79, 87]),
     },
   ],
   "mind.focus": [
@@ -185,14 +186,14 @@ export const COMBINE_QUESTIONS: Record<string, readonly CombineQuestion[]> = {
       prompt: "How long can you work on one hard task without checking your phone?",
       options: scored(
         ["Under 10 min", "10-20 min", "20-45 min", "45-90 min", "90+ min"],
-        [28, 42, 56, 72, 86],
+        [45, 54, 65, 77, 87],
       ),
     },
     {
       prompt: "How much distraction-free deep work do you get on a typical day?",
       options: scored(
         ["Under 30 min", "30-60 min", "1-2 hours", "2-4 hours", "4+ hours"],
-        [30, 45, 60, 76, 88],
+        [46, 57, 68, 80, 89],
       ),
     },
   ],
@@ -201,14 +202,14 @@ export const COMBINE_QUESTIONS: Record<string, readonly CombineQuestion[]> = {
       prompt: "When you commit to something, how often do you follow through?",
       options: scored(
         ["Rarely", "Sometimes", "About half the time", "Usually", "Almost always"],
-        [25, 42, 52, 72, 88],
+        [43, 54, 62, 77, 89],
       ),
     },
     {
       prompt: "How long have you kept up your most consistent habit?",
       options: scored(
         ["I don't have one", "A few weeks", "A few months", "About a year", "Several years"],
-        [28, 42, 58, 72, 86],
+        [45, 54, 66, 77, 87],
       ),
     },
   ],
@@ -223,27 +224,27 @@ export const COMBINE_QUESTIONS: Record<string, readonly CombineQuestion[]> = {
           "Stay mostly calm",
           "Play your best",
         ],
-        [28, 42, 56, 72, 86],
+        [45, 54, 65, 77, 87],
       ),
     },
     {
       prompt: "How often do your emotions get the better of you in ways you regret?",
       options: scored(
         ["Most days", "Weekly", "A few times a month", "Rarely", "Almost never"],
-        [25, 42, 55, 74, 86],
+        [43, 54, 64, 78, 87],
       ),
     },
   ],
   "social.friendships": [
     {
       prompt: "How many close friends could you call in a crisis?",
-      options: scored(["0", "1", "2-3", "4-5", "6+"], [25, 42, 60, 75, 86]),
+      options: scored(["0", "1", "2-3", "4-5", "6+"], [43, 54, 68, 79, 87]),
     },
     {
       prompt: "How often do you spend real time with friends (in person or a long call)?",
       options: scored(
         ["Rarely", "Monthly", "Every couple of weeks", "Weekly", "Several times a week"],
-        [30, 45, 58, 74, 86],
+        [46, 57, 66, 78, 87],
       ),
     },
   ],
@@ -252,14 +253,14 @@ export const COMBINE_QUESTIONS: Record<string, readonly CombineQuestion[]> = {
       prompt: "How often are you in touch with the family you care about?",
       options: scored(
         ["Rarely", "A few times a year", "Monthly", "Weekly", "Most days"],
-        [30, 40, 55, 72, 84],
+        [46, 53, 64, 77, 86],
       ),
     },
     {
       prompt: "How would you describe those relationships?",
       options: scored(
         ["Strained", "Distant", "Fine", "Close", "Very close and supportive"],
-        [30, 42, 55, 74, 88],
+        [46, 54, 64, 78, 89],
       ),
     },
   ],
@@ -268,40 +269,40 @@ export const COMBINE_QUESTIONS: Record<string, readonly CombineQuestion[]> = {
       prompt: "How satisfied are you with your love life right now?",
       options: scored(
         ["Very unsatisfied", "Somewhat unsatisfied", "Neutral", "Satisfied", "Very satisfied"],
-        [30, 42, 52, 70, 86],
+        [46, 54, 62, 75, 87],
       ),
     },
     {
       prompt: "Quality time with your partner, or if you're single, dates and meeting people:",
       options: scored(
         ["Rarely", "Monthly", "Every couple of weeks", "Weekly", "Several times a week"],
-        [32, 45, 58, 72, 84],
+        [47, 57, 66, 77, 86],
       ),
     },
   ],
   "social.network": [
     {
       prompt: "How many new people did you meet in the last month?",
-      options: scored(["0", "1-2", "3-5", "6-10", "More than 10"], [30, 45, 60, 74, 86]),
+      options: scored(["0", "1-2", "3-5", "6-10", "More than 10"], [46, 57, 68, 78, 87]),
     },
     {
       prompt: "How involved are you in a community (a team, club, church or group)?",
       options: scored(
         ["Not at all", "I show up now and then", "I'm a regular", "I help run it", "I'm a pillar"],
-        [30, 45, 60, 76, 88],
+        [46, 57, 68, 80, 89],
       ),
     },
   ],
   "finance.income": [
     {
       prompt: "How does your income compare with others your age where you live?",
-      options: scored(COMPARED, [32, 44, 52, 68, 85]),
+      options: scored(COMPARED, [47, 56, 62, 74, 86]),
     },
     {
       prompt: "Over the last 2 years, your income has…",
       options: scored(
         ["Dropped", "Stayed flat", "Grown a little", "Grown a lot", "More than doubled"],
-        [35, 48, 58, 72, 86],
+        [50, 59, 66, 77, 87],
       ),
     },
   ],
@@ -310,12 +311,12 @@ export const COMBINE_QUESTIONS: Record<string, readonly CombineQuestion[]> = {
       prompt: "How many months of expenses could your savings cover?",
       options: scored(
         ["Less than 1", "1-2", "3-5", "6-11", "A year or more"],
-        [28, 45, 62, 76, 88],
+        [45, 57, 69, 80, 89],
       ),
     },
     {
       prompt: "What share of your income do you save each month?",
-      options: scored(["Nothing", "Under 5%", "5-10%", "10-20%", "Over 20%"], [28, 42, 56, 72, 86]),
+      options: scored(["Nothing", "Under 5%", "5-10%", "10-20%", "Over 20%"], [45, 54, 65, 77, 87]),
     },
   ],
   "finance.budgeting": [
@@ -323,14 +324,14 @@ export const COMBINE_QUESTIONS: Record<string, readonly CombineQuestion[]> = {
       prompt: "How well do you know where your money went last month?",
       options: scored(
         ["No idea", "Roughly", "Most of it", "To the dollar", "Every category, against a plan"],
-        [28, 45, 58, 76, 86],
+        [45, 57, 66, 80, 87],
       ),
     },
     {
       prompt: "How often do you carry credit card debt from month to month?",
       options: scored(
         ["Always, and it's growing", "Always", "Sometimes", "Rarely", "Never"],
-        [25, 38, 52, 70, 84],
+        [43, 52, 62, 75, 86],
       ),
     },
   ],
@@ -345,25 +346,25 @@ export const COMBINE_QUESTIONS: Record<string, readonly CombineQuestion[]> = {
           "A set amount monthly",
           "The max",
         ],
-        [30, 45, 58, 72, 88],
+        [46, 57, 66, 77, 89],
       ),
     },
     {
       prompt: "How well do you understand how your investments work?",
       options: scored(
         ["I don't have any", "Not at all", "Somewhat", "Pretty well", "I manage them myself"],
-        [30, 40, 54, 70, 84],
+        [46, 53, 63, 75, 86],
       ),
     },
   ],
   "creativity.output": [
     {
       prompt: "How often do you make something (writing, art, music, code, crafts)?",
-      options: scored(OFTEN, [30, 45, 60, 75, 88]),
+      options: scored(OFTEN, [46, 57, 68, 79, 89]),
     },
     {
       prompt: "How many things have you finished and shared in the last 3 months?",
-      options: scored(["0", "1", "2-3", "4-9", "10+"], [32, 48, 62, 76, 88]),
+      options: scored(["0", "1", "2-3", "4-9", "10+"], [47, 59, 69, 80, 89]),
     },
   ],
   "creativity.craft": [
@@ -371,7 +372,7 @@ export const COMBINE_QUESTIONS: Record<string, readonly CombineQuestion[]> = {
       prompt: "How would you describe your skill in your main medium?",
       options: scored(
         ["Beginner", "Hobbyist", "Skilled amateur", "Semi-pro", "Professional"],
-        [35, 50, 64, 78, 92],
+        [50, 60, 71, 81, 92],
       ),
     },
     {
@@ -384,7 +385,7 @@ export const COMBINE_QUESTIONS: Record<string, readonly CombineQuestion[]> = {
           "Paid or published now and then",
           "Paid or published regularly",
         ],
-        [40, 50, 62, 76, 90],
+        [53, 60, 69, 80, 90],
       ),
     },
   ],
@@ -393,7 +394,7 @@ export const COMBINE_QUESTIONS: Record<string, readonly CombineQuestion[]> = {
       prompt: "How often do you try a new technique, style or medium?",
       options: scored(
         ["Never", "Once a year", "A few times a year", "Monthly", "All the time"],
-        [30, 42, 55, 70, 84],
+        [46, 54, 64, 75, 86],
       ),
     },
     {
@@ -406,7 +407,7 @@ export const COMBINE_QUESTIONS: Record<string, readonly CombineQuestion[]> = {
           "Clearly evolved",
           "New directions",
         ],
-        [32, 45, 56, 72, 84],
+        [47, 57, 65, 77, 86],
       ),
     },
   ],
@@ -416,20 +417,20 @@ export const COMBINE_QUESTIONS: Record<string, readonly CombineQuestion[]> = {
 const GENERIC_QUESTIONS: readonly CombineQuestion[] = [
   {
     prompt: "In the last two weeks, how many days did you actively work on {name}?",
-    options: scored(["0", "1-3", "4-7", "8-11", "12-14"], [30, 45, 58, 72, 85]),
+    options: scored(["0", "1-3", "4-7", "8-11", "12-14"], [46, 57, 66, 77, 86]),
   },
   {
     prompt: "Compared with a typical adult, where are you at {name}?",
     options: scored(
       ["Well below", "Below average", "About average", "Clearly above", "Top 5% or better"],
-      [30, 42, 50, 70, 86],
+      [46, 54, 60, 75, 87],
     ),
   },
   {
     prompt: "Over the past 3 months, {name} has…",
     options: scored(
       ["Gotten worse", "Stayed the same", "Improved a little", "Improved a lot"],
-      [40, 50, 56, 64],
+      [53, 60, 65, 71],
     ),
     weight: 0.5,
   },
@@ -471,7 +472,7 @@ export interface CombineRating {
 }
 
 /**
- * Scores each leaf as the weighted mean of its answered questions; unanswered leaves get 50.
+ * Scores each leaf as the weighted mean of its answered questions; unanswered leaves get a typical 60.
  * A leaf's questions in the stored questionnaire line up with its bank entries by order.
  */
 export function scoreCombine(
@@ -497,9 +498,9 @@ export function scoreCombine(
     if (!weights) {
       return {
         nodeId: leaf.id,
-        value: 50,
+        value: RATING_TYPICAL,
         confidence: "low",
-        rationale: "No Combine answers, so it starts at a typical 50. Recaps move it from here.",
+        rationale: `No Combine answers, so it starts at a typical ${RATING_TYPICAL}. Recaps move it from here.`,
       };
     }
     return {
@@ -525,7 +526,7 @@ const CATEGORY_DECAY: Record<string, readonly [number, number]> = {
 /** Decay for a Combine-rated leaf: by its template category, never below 15 under its start. */
 export function combineDecay(templateKey: string | null, value: number) {
   const [graceDays, perDay] = CATEGORY_DECAY[templateKey?.split(".")[0] ?? ""] ?? [5, 0.15];
-  return { graceDays, perDay, floor: Math.max(0, Math.round((value - 15) * 10) / 10) };
+  return { graceDays, perDay, floor: Math.max(RATING_MIN, Math.round((value - 15) * 10) / 10) };
 }
 
 /** [modifier, noun] per template category, for archetype names like "Cerebral Athlete". */

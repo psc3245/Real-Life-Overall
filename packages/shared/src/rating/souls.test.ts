@@ -26,10 +26,10 @@ const day = (
 
 describe("levels", () => {
   it("starts a typical adult at 20 and stays in 1-99", () => {
-    expect(levelFromRating(50)).toBe(20);
+    expect(levelFromRating(60)).toBe(20);
     expect(levelFromRating(null)).toBe(20);
     expect(levelFromRating(0)).toBe(1);
-    expect(levelFromRating(100)).toBe(40);
+    expect(levelFromRating(100)).toBe(33);
   });
 
   it("costs more every level, with jumps at the soft caps", () => {

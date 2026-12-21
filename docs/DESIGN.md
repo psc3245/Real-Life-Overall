@@ -99,13 +99,14 @@ The spiritual predecessor is the Habit Tracker ([frontend](https://github.com/ps
 | **Pause** | A user-declared period (vacation or injury) during which decay doesn't apply. |
 | **Archetype** | The LLM-assigned build label for the user's attribute profile. |
 | **Potential** | The user's goal rating plus the LLM's projected end-of-season rating (in a growth season: a growth target and projected season growth). |
-| **Season mode** | How a season is scored: **rating** (the 0-100 OVR) or **growth** ("Most Improved": points gained this season, §4.6). |
+| **Season mode** | How a season is scored: **rating** (the 25-100 OVR) or **growth** ("Most Improved": points gained this season, §4.6). |
 | **Growth** | The points a leaf gained this season (recap gains plus weekly corrections, never below 0), rolled up by weight like ratings. |
 | **Scouting Report** | The structured picture of what the player wants out of life (aspirations, priorities, focuses, constraints) that the tree is tuned against (§5.8). Not to be confused with the onboarding "scouting" questionnaire. |
 
 ---
 
 ## 4. The Rating Model
+[RATINGS.md](RATINGS.md) is the plain-language summary; keep the two in step.
 
 ### 4.1 Tree structure
 ```
@@ -186,13 +187,18 @@ The progression flips from "the model sets your ratings" to "the model decides w
 - **Not yet:** the change feed still lists rating changes; iOS has no death banner.
 
 ### 4.8 League calibration and Ratings Updates (decided 2026-11-12)
+**Status (2026-12-21):** the scale, tiers and one-time conversion are built (migration `0045_rating_scale`). The climb curve, league calibration, Ratings Updates at rollover and the honesty checks are decided but **not built yet**.
+
 The league sets what the numbers mean; your own work decides where you sit on that scale. Calibration fixes the scale and never takes back a climb the player earned.
 
 **The scale**
 - Ratings run **25-100** (`RATING_MIN = 25`): every rating, decay floor (the scout's and the Combine's) and Combine score is clamped there.
 - **A typical adult is 60.** Most players should sit between 50 and 70, so the rating feels fair to people starting out; 90+ is truly elite and under 50 is a real gap. The rubric (§5.1, `CALIBRATION_RUBRIC`): 25 the floor (nothing happening in this area), 40 well below typical, 50 below average with real gaps, 60 a typical adult, 70 clearly above average, 80 top ~15%, 85 top ~5%, 90 top ~1% by real-world standards for the domain, 95+ elite or professional with clear evidence. Ratings are judged against **adults of the player's age** (§4.9).
 - **Tiers** (`RATING_TIERS`) follow the new center: Developing (under 50), Solid (50), Strong (70), All-Star (80), Elite (90). A typical player is Solid, not on the edge of Developing, and Elite means the same thing as the Elite Club.
-- **One-time conversion.** Existing ratings move with one curve through 0 → 25, 50 → 60 and 90 → 90, straight between (30 → 46, 40 → 53, 70 → 75, 80 → 82.5); 90 and above are unchanged. It's a `ratings_update` event per leaf ("Scale update: a typical adult is now 60 and the floor is 25."). Decay floors, the Combine's answer scores, goal ratings and rating-based badge thresholds (Well-Rounded, Elite) convert with the same curve.
+- **One-time conversion** (built 2026-12-21, migration `0045_rating_scale`). Existing ratings moved with one curve through 0 → 25, 50 → 60 and 90 → 90, straight between (30 → 46, 40 → 53, 70 → 75, 80 → 82.5); 90 and above are unchanged. It's a `ratings_update` event per leaf ("Scale update: a typical adult is now 60 and the floor is 25."). Decay floors, rating goals, the latest season-end projections, the Combine's answer scores and rating-based badge thresholds (Well-Rounded 60/68/75/83, Elite 83/87/90/95; earned badges are kept) moved with the same curve.
+  - Finished seasons and their season cards were restated too, so old and new seasons compare fairly.
+  - A `ratings_update` has no day of its own: charts and trends treat it as true from the season's start, so the restatement never looks like a climb. It counts 0 for growth, the Climber badge and the activity calendar.
+  - Souls levels already set don't change; a new run starts a typical adult (60) at level 20, a third of the rating.
 
 **The climb**
 - **Gains get smaller near the top** (`CLIMB_CURVE`, in code): positive deltas from daily recaps and weekly corrections keep 100% under 70, 60% at 80, 35% at 90 and 15% at 95+, interpolated between (starting values, to tune). Losses are never scaled. The prompt tells the model to give the change the evidence warrants and that code applies the curve, so it doesn't make up for it.
@@ -262,7 +268,7 @@ All LLM work lives behind one internal module, `apps/api/src/llm/`, with a **pro
    - Questions should ask for **concrete, behavior-anchored** facts ("How many days last week did you do 20+ min of cardio?") rather than self-ratings ("How fit are you?").
 4. **Answer the form.** Progress is saved so the user can resume.
 5. **Chat follow-up.** The LLM reviews the answers and asks clarifying questions in a short chat, bounded at about 5 turns, then signals it's done.
-6. **Initial ratings.** The LLM returns, per leaf: value (0–100), confidence, and a one-to-two-sentence rationale. It also returns:
+6. **Initial ratings.** The LLM returns, per leaf: value (25–100), confidence, and a one-to-two-sentence rationale. It also returns:
    - initial **decay rules** per leaf (§5.4);
    - an initial **archetype**;
    - optional suggested **goal ratings**.
@@ -675,7 +681,7 @@ Drizzle schema in `apps/api/src/db/schema.ts`. All tables have `id uuid pk`, `cr
 | `users` | `email`, `username`, `display_name`, `timezone` (IANA), `week_start`, `auth_subject` (links the Better Auth identity), `profile_summary` | **Never return the full row from the API** (see §11) |
 | `seasons` | `user_id`, `label` (e.g. `2026-Q4`), `starts_on`, `ends_on`, `status` (`setup`/`active`/`archived`), `mode` (`rating`/`growth`, §4.6), `archetype`, `final_snapshot` jsonb, `setup_ends_on` | Archived seasons keep their tree and ledger (the History page replays them) |
 | `rating_nodes` | `season_id`, `user_id`, `parent_id` (null for Overall), `name`, `description`, `depth` (0–3), `weight`, `sort_order`, `template_key` (nullable), `lineage_id` | `lineage_id` links "the same" node across seasons for long-term charts |
-| `rating_events` | `node_id` (leaf), `season_id`, `delta` numeric(6,2), `source` (`onboarding`/`daily_recap`/`weekly_review`/`decay`/`recalibration`), `recap_id` (nullable), `reason`, `evidence` (jsonb), `voided_at` (nullable) | Append-only ledger; re-runs set `voided_at` |
+| `rating_events` | `node_id` (leaf), `season_id`, `delta` numeric(6,2), `source` (`onboarding`/`daily_recap`/`weekly_review`/`decay`/`recalibration`/`ratings_update`), `recap_id` (nullable), `reason`, `evidence` (jsonb), `voided_at` (nullable) | Append-only ledger; re-runs set `voided_at` |
 | `decay_rules` | `node_id`, `grace_days`, `per_day`, `floor`, `notes`, `version`, `active`, `authored_by` (`llm`/`user`) | |
 | `pauses` | `user_id`, `starts_on`, `ends_on`, `reason` | Vacation / illness |
 | `onboarding_sessions` | `user_id`, `season_id`, `stage`, `method` (`scout`/`combine`), `questionnaire` jsonb, `answers` jsonb, `chat` jsonb, `result` jsonb | Resumable |

@@ -22,7 +22,7 @@ describe("badge rules", () => {
   });
 
   it("lists every earned tier, lower ones included", () => {
-    expect(earnedTiers(metrics({ recappedDays: 25, bestAttribute: 85.2 }))).toEqual([
+    expect(earnedTiers(metrics({ recappedDays: 25, bestAttribute: 87.2 }))).toEqual([
       { key: "closer", tier: "bronze" },
       { key: "closer", tier: "silver" },
       { key: "elite", tier: "bronze" },

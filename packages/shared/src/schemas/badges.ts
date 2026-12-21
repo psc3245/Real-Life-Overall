@@ -90,7 +90,7 @@ export const BADGE_CATALOG: CatalogBadge[] = [
     hint: "Lift your lowest category. It is the only one this badge looks at.",
     metric: "lowestCategory",
     unit: "lowest category",
-    thresholds: [50, 60, 70, 80],
+    thresholds: [60, 68, 75, 83],
   },
   {
     key: "elite",
@@ -99,7 +99,7 @@ export const BADGE_CATALOG: CatalogBadge[] = [
     hint: "Push your strongest attribute higher; consistency beats one big day under the daily caps.",
     metric: "bestAttribute",
     unit: "best attribute",
-    thresholds: [80, 85, 90, 95],
+    thresholds: [83, 87, 90, 95],
   },
   {
     key: "week-warrior",
