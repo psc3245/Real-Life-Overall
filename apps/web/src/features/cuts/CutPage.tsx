@@ -8,11 +8,14 @@ import {
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useCut, useStopCut } from "../../api/cuts";
+import { useSalaryCap } from "../../api/salaryCap";
 import { Button } from "../../components/Button";
 import { StatTile } from "../../components/StatTile";
 import { shortDate } from "../../lib/format";
 import { useTalk } from "../../lib/talk";
 import { ErrorNote } from "../onboarding/ErrorNote";
+import { CapHabitForm } from "../salary-cap/CapEditor";
+import { PhaseList } from "../salary-cap/PhaseList";
 import { CutActions, CutEventForm } from "./CutActions";
 import { CutForm, SafetyNote } from "./CutForm";
 
@@ -33,8 +36,10 @@ export function CutPage() {
 function CutDetail({ cut }: { cut: CutDetailDto }) {
   const talk = useTalk();
   const navigate = useNavigate();
-  const stop = useStopCut();
+  const stop = useStopCut(cut.id);
+  const cap = useSalaryCap();
   const [editing, setEditing] = useState(false);
+  const [moving, setMoving] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const { streaks } = cut;
 
@@ -50,7 +55,7 @@ function CutDetail({ cut }: { cut: CutDetailDto }) {
             Quit on {shortDate(cut.startsOn)}, {cut.startsOn.slice(0, 4)}
           </p>
         </div>
-        {!editing && (
+        {!editing && !moving && (
           <div className="flex flex-wrap items-center gap-1 text-sm text-court-300">
             {confirming ? (
               <>
@@ -59,7 +64,7 @@ function CutDetail({ cut }: { cut: CutDetailDto }) {
                   variant="danger"
                   disabled={stop.isPending}
                   onClick={() =>
-                    stop.mutate(cut.id, { onSuccess: () => void navigate("/habits#cuts") })
+                    stop.mutate(undefined, { onSuccess: () => void navigate("/habits#cuts") })
                   }
                 >
                   Yes, stop
@@ -73,6 +78,11 @@ function CutDetail({ cut }: { cut: CutDetailDto }) {
                 <Button variant="ghost" onClick={() => setEditing(true)}>
                   Edit
                 </Button>
+                {cap.data && (
+                  <Button variant="ghost" onClick={() => setMoving(true)}>
+                    Move to {talk.salaryCap}
+                  </Button>
+                )}
                 <Button variant="danger" onClick={() => setConfirming(true)}>
                   Stop tracking
                 </Button>
@@ -82,6 +92,19 @@ function CutDetail({ cut }: { cut: CutDetailDto }) {
         )}
       </header>
       <ErrorNote error={stop.error} />
+      {moving && cap.data && (
+        <section className="space-y-3">
+          <p className="text-sm text-court-300">
+            For when some is fine again, within a weekly budget. This page's history is kept.
+          </p>
+          <CapHabitForm
+            cut={cut}
+            needsCap={cap.data.cap === null}
+            onDone={() => setMoving(false)}
+            onMoved={() => void navigate("/habits#salary-cap")}
+          />
+        </section>
+      )}
 
       {editing ? (
         <CutForm
@@ -164,6 +187,7 @@ function CutDetail({ cut }: { cut: CutDetailDto }) {
       )}
 
       <CutLog cut={cut} />
+      <PhaseList phases={cut.before} />
     </div>
   );
 }

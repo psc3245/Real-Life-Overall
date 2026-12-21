@@ -54,7 +54,7 @@ The spiritual predecessor is the Habit Tracker ([frontend](https://github.com/ps
 | Coaching | **Weekly focus goals and habit proposals** (the user accepts proposals), plus an on-demand **coach chat** that suggests habits, goals and Scouting Report lines added with one tap (decided 2026-10-26, §5.9). |
 | LLM persona | **Neutral**, informative tone. |
 | Habit ↔ attribute links | **LLM suggests, user confirms.** |
-| Bad habits | **One list, two ways** (decided 2026-12-21, §7.17; both built, moving between them isn't): moderate a habit on a weekly **Salary Cap** the player sets, or **cut** it to quit. Separate from decay, no automatic rating effect, and good habits never earn room. |
+| Bad habits | **One list, two ways** (decided 2026-12-21, §7.17): moderate a habit on a weekly **Salary Cap** the player sets, or **cut** it to quit. Separate from decay, no automatic rating effect, and good habits never earn room. |
 | Habit input types | All 8 from Habit Tracker: checkbox, checknote, counter, duration, slider, rating, shorttext, journal; plus time of day (§7.13) and groups. |
 | LLM memory | **Full-history retrieval (RAG)**. |
 | Day boundary | **User's timezone.** The recap runs on "End my day", otherwise automatically the next morning. |
@@ -544,14 +544,15 @@ A **Game Plan** is an emphasis for a stretch of time with no numbers: "Build str
 - **Screens:** a Game Plan section at the top of Goals on web and iOS (running and upcoming, then ended behind a toggle), with an editor (end presets: end of month, end of season, 6 weeks, 3 months). It sits under the goals feature switch.
 - **Not yet:** the coach can't draft one.
 
-### 7.17 Bad habits: the Salary Cap and cuts (designed 2026-12-21; the Salary Cap and cuts built the same day, tapering not built)
+### 7.17 Bad habits: the Salary Cap and cuts (designed 2026-12-21; built the same day)
 One list of bad habits, each handled one of two ways: **on the cap** (moderating: some is fine, within a weekly budget) or **cut** (quitting: none, like cutting a player from the roster). Regular habits, goals and Game Plans cover what the player is building; this covers what they're holding back. Everything here is the player's choice: the AI may suggest, never set.
 
 **On the cap**
 - **The rule:** each capped habit has a **cap hit** (points per unit), and everything logged adds up against one weekly **Salary Cap**. With a cap of 20: 4 drinks at 2, 2 fast food meals at 3 and 5 hours of scrolling at 1 come to 19. Trading one habit off against another is the point, so there's one cap for everything, not one per category.
 - **Weekly, no rollover.** It follows the player's week start and resets to zero. Unspent room doesn't carry over (no saving up for a binge) and neither does an overage.
 - **No earning.** Good habits never add room. That would make the bad habit the reward for the good one, which goes wrong quickly with food and exercise, and Souls mode (§4.7) already has a currency to earn and spend.
-- **What can be capped:** checkbox (the hit per day), counter (per unit) and duration (per hour, prorated). A capped habit will also get its own **weekly limit** with tapering (not built).
+- **What can be capped:** checkbox (the hit per day), counter (per unit) and duration (per hour, prorated).
+- **A weekly limit per habit (optional):** in its own units (days, count or hours). It only informs: going over a habit's limit never changes the week's result against the cap. It shows with the habit wherever it's logged, and the weekly review may mention it.
 - **Changes apply from the current week on.** Past weeks keep the cap, hits and limits they were played under. A removed habit still counts in the weeks it was logged, this one included, so removing it can't bring a week back under.
 - **Going over has degrees:** under the cap, over it (by up to 25%), and **luxury tax** (beyond that). The screen always shows by how much, so 22/20 never reads like 40/20 and one bad night isn't a reason to give up on the week.
 - **Unlogged days show.** A day is reported once a capped habit is logged or the player taps "Nothing today". The week shows its unreported days, and one with fewer than 5 reported days is **incomplete**: it neither extends nor breaks the streak, unless it's already over the cap. That counts as over, so not logging can't hide it. The same goes for a partial first week and any week with a paused day.
@@ -567,15 +568,16 @@ One list of bad habits, each handled one of two ways: **on the cap** (moderating
 - **Milestones:** 1 day, 1 week, 30 days, 90 days and 1 year clean, on the habit's page. All but the first also earn the private Clean Sheet badge.
 
 **Moving between the two**
-- **Taper, then cut:** lower a habit's weekly limit in steps, and at zero the app offers to cut it. A cut habit can go back on the cap, and after repeated slips the coach may suggest it. Only the player moves a habit.
-- **Moving starts a new habit** linked to the old one, which is archived. A habit's direction is fixed because it decides what past entries mean (§7.6); the page shows both histories as one.
+- **Taper:** the player can have a weekly limit lower itself by a set amount every 1, 2 or 4 weeks until it reaches none. It keeps to its schedule whether or not the last week was under, and **Hold here** stops it at this week's limit in one tap. The player types every number: the app never suggests a schedule, for any habit.
+- **Taper, then cut:** at zero the app offers to cut it. Any capped habit can also be cut directly, and a cut habit can go back on the cap; after repeated slips the coach may mention that option (never for alcohol, nicotine or drugs). Only the player moves a habit.
+- **Moving starts a new habit** linked to the old one, which is archived. A habit's direction is fixed because it decides what past entries mean (§7.6). The new one starts today, and lists what came before it ("Salary Cap, Oct 1 – Dec 3 · About 6 drinks a week"). What it used on the cap this week still counts, and the quit date can't be moved back to before the move, since those days weren't clean.
 
 **How it meets the rest of the app**
 - **Decay:** none. Decay is for good things neglected (§5.4), and a bad habit is something done. Charging it both ways would punish one night twice.
 - **Ratings:** no automatic effect. Recaps see each capped entry with the week's total; spending within the cap is planned and isn't a setback by itself, though real consequences the player describes still count. A day with only a capped entry counts as logged, and changing one on a recapped day makes the recap out of date; "Nothing today" does neither. Being over the cap is weighed once, in the weekly review, not again in each daily recap. Slips on cut habits stay a setback, as today. Blocks are context, credited lightly.
 - **Other counts:** a capped entry is neither done nor a slip, so it never counts toward habits done, habit streaks or "days kept" goals.
 - **Souls:** capped habits never kill a run, even over the cap. A slip on a cut habit still does (§4.7). Neither the cap nor blocks earn souls.
-- **Coach:** can suggest a cap and hits from recent logs, a taper, or a replacement, as drafts the player reviews (§5.9). *Built so far:* the coach sees the cap and this week's total, but can't draft or log yet.
+- **Coach:** can suggest a cap and hits from recent logs, a taper, or a replacement, as drafts the player reviews (§5.9). *Built so far:* the coach sees the cap and this week's total, but can't draft, set limits or log yet.
 - **Privacy:** bad habits, the cap and their badges never appear on cards, profiles or leaderboards.
 
 **Safety**
@@ -606,12 +608,13 @@ One list of bad habits, each handled one of two ways: **on the cap** (moderating
 - `cut_events` (`habit_id`, `local_date`, `kind` block or slip, `minutes` after midnight, `trigger`, `note`). The habit entry stays the record of whether a day slipped; these rows only add detail.
 - Streaks, totals, triggers and patterns are computed by `packages/shared` (`schemas/cuts.ts`).
 
-**Data (moving, sketch)**
-- `habits.moved_from_id` links a moved habit to its earlier self.
+**Data (limits and moving, built)**
+- `cap_limits` (`habit_id`, `from_date`, `weekly`, `step`, `every_weeks`) is read like `cap_hits`; a null `weekly` removes the limit. Later weeks of a taper are computed by `limitForWeek` in `packages/shared` (`schemas/taper.ts`), never stored.
+- `habits.moved_from_cap_id` and `capped_habits.moved_from_habit_id` link a moved habit to its earlier self.
 
 **Screens (web and iOS, under the habits feature switch):** a Salary Cap card and a Cut habits card on Today (each hidden until it has a habit), a section for each on Habits and in the day log, a page per cut habit (reason, streaks, milestones, blocks, triggers, log), and optional introductions to both in onboarding's weights step (§5.1). One tap logs a block or a slip; the trigger, time and note are asked for after.
 
-**Build order:** (1) the Salary Cap (done), (2) cuts, on top of avoid habits (done), (3) tapering and moving between them. The safety notes ship with whichever chunk first lets a habit be capped or cut.
+**Build order:** (1) the Salary Cap (done), (2) cuts, on top of avoid habits (done), (3) tapering and moving between them (done). The safety notes ship with whichever chunk first lets a habit be capped or cut.
 
 ## 8. Architecture
 
@@ -958,7 +961,7 @@ Drizzle schema in `apps/api/src/db/schema.ts`. All tables have `id uuid pk`, `cr
 - [x] Monthly seasons until launch: calendar-month seasons from 2026-12-01 (2026-Q4 ends Nov 30), a 5-day season setup (§7.1)
 - [x] Salary Cap: a weekly budget for moderating bad habits, on web and iOS, introduced in onboarding (§7.17)
 - [x] Cut habits: reasons, blocks, triggers, clean-day totals, replacements and milestones on top of avoid habits (§7.17)
-- [ ] Tapering, and moving a habit between the cap and cut (§7.17)
+- [x] Tapering, and moving a habit between the cap and cut (§7.17)
 
 ---
 

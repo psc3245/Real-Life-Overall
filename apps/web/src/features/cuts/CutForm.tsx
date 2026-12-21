@@ -4,11 +4,12 @@ import {
   CUT_IDEAS,
   cutHabitProblem,
   isAvoid,
+  type CapHabitDto,
   MAX_CUT_REASON,
   type CutDetailDto,
 } from "@rlo/shared";
 import { useState, type FormEvent } from "react";
-import { useCreateCut, useUpdateCut } from "../../api/cuts";
+import { useCreateCut, useMoveToCut, useUpdateCut } from "../../api/cuts";
 import { useHabits } from "../../api/days";
 import { Button } from "../../components/Button";
 import { compactFieldClass } from "../../components/form";
@@ -27,23 +28,29 @@ export function SafetyNote({ text }: { text: string }) {
   );
 }
 
-/** Starts quitting a habit, or edits one. `today` bounds the quit date. */
+/**
+ * Starts quitting a habit, edits one, or moves one here from the cap (from today, under the same
+ * name). `today` bounds the quit date.
+ */
 export function CutForm({
   cut,
-  today,
+  capped,
+  today = "",
   onDone,
   onCancel,
 }: {
   cut?: CutDetailDto;
-  today: string;
+  capped?: CapHabitDto;
+  today?: string;
   onDone: () => void;
   onCancel?: () => void;
 }) {
   const create = useCreateCut();
   const update = useUpdateCut(cut?.id ?? "");
+  const move = useMoveToCut(capped?.id ?? "");
   const habits = useHabits().data ?? [];
   const [habitId, setHabitId] = useState<string | null>(null);
-  const [name, setName] = useState(cut?.name ?? "");
+  const [name, setName] = useState(cut?.name ?? capped?.name ?? "");
   const [reason, setReason] = useState(cut?.reason ?? "");
   const [startsOn, setStartsOn] = useState(cut?.startsOn ?? today);
   const [replacementId, setReplacementId] = useState(cut?.replacement?.id ?? "");
@@ -52,14 +59,16 @@ export function CutForm({
   const others = habits.filter((h) => !isAvoid(h.config));
   const problem = name.trim() ? cutHabitProblem(name) : null;
   const note = problem ? null : capSafetyNote(name);
-  const valid = name.trim() && startsOn && startsOn <= today && !problem;
-  const saving = create.isPending || update.isPending;
+  const valid = name.trim() && !problem && (capped || (startsOn && startsOn <= today));
+  const saving = create.isPending || update.isPending || move.isPending;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!valid) return;
     const body = { name: name.trim(), reason, startsOn, replacementId: replacementId || null };
-    if (cut) update.mutate(body, { onSuccess: onDone });
+    if (capped) {
+      move.mutate({ reason, replacementId: replacementId || null }, { onSuccess: onDone });
+    } else if (cut) update.mutate(body, { onSuccess: onDone });
     else create.mutate({ ...body, ...(habitId && { habitId }) }, { onSuccess: onDone });
   };
 
@@ -68,7 +77,13 @@ export function CutForm({
       onSubmit={submit}
       className="space-y-4 rounded-xl border border-court-700 bg-court-950/60 p-4"
     >
-      {!cut && (
+      {capped && (
+        <p className="text-sm text-court-300">
+          Quitting {capped.name} starts today, and any amount after that is a slip. It comes off the
+          cap, and its history is kept.
+        </p>
+      )}
+      {!cut && !capped && (
         <div className="flex flex-wrap gap-2" aria-label="Ideas">
           {avoided.map((h) => (
             <button
@@ -101,16 +116,18 @@ export function CutForm({
           ))}
         </div>
       )}
-      <label className={label}>
-        What are you quitting?
-        <input
-          value={name}
-          maxLength={60}
-          placeholder="e.g. Smoking"
-          onChange={(e) => setName(e.target.value)}
-          className={field}
-        />
-      </label>
+      {!capped && (
+        <label className={label}>
+          What are you quitting?
+          <input
+            value={name}
+            maxLength={60}
+            placeholder="e.g. Smoking"
+            onChange={(e) => setName(e.target.value)}
+            className={field}
+          />
+        </label>
+      )}
       <label className={label}>
         Why? You'll see this when it's hard
         <textarea
@@ -122,16 +139,18 @@ export function CutForm({
         />
       </label>
       <div className="flex flex-wrap gap-3">
-        <label className={label}>
-          Quit on
-          <input
-            type="date"
-            value={startsOn}
-            max={today}
-            onChange={(e) => setStartsOn(e.target.value)}
-            className={`${compactFieldClass} mt-1 block`}
-          />
-        </label>
+        {!capped && (
+          <label className={label}>
+            Quit on
+            <input
+              type="date"
+              value={startsOn}
+              max={today}
+              onChange={(e) => setStartsOn(e.target.value)}
+              className={`${compactFieldClass} mt-1 block`}
+            />
+          </label>
+        )}
         {others.length > 0 && (
           <label className={label}>
             Do this instead
@@ -152,7 +171,7 @@ export function CutForm({
       </div>
       {problem && <p className="text-sm text-flare">{problem}.</p>}
       {note && <SafetyNote text={note} />}
-      <ErrorNote error={create.error ?? update.error} />
+      <ErrorNote error={create.error ?? update.error ?? move.error} />
       <div className="flex gap-2">
         <Button type="submit" variant="primary" disabled={!valid || saving}>
           {saving ? "Saving…" : cut ? "Save" : "Cut it"}

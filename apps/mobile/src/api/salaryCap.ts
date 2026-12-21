@@ -1,4 +1,9 @@
-import type { CreateCapHabitBody, SalaryCapDto, UpdateCapHabitBody } from "@rlo/shared";
+import type {
+  CreateCapHabitBody,
+  SalaryCapDto,
+  SetCapLimitBody,
+  UpdateCapHabitBody,
+} from "@rlo/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { HapticKind } from "@/lib/haptics";
 import { api } from "./client";
@@ -58,6 +63,10 @@ export function useUpdateCapHabit() {
       }),
     "success",
   );
+}
+
+export function useSetCapLimit(id: string) {
+  return useCapMutation((body: SetCapLimitBody) => put(`/habits/${id}/limit`, body), "success");
 }
 
 export function useRemoveCapHabit() {

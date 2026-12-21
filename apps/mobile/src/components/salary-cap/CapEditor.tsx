@@ -4,6 +4,7 @@ import {
   CAP_KINDS,
   capHabitProblem,
   capSafetyNote,
+  cutHabitProblem,
   DEFAULT_CAP,
   describeHit,
   MAX_CAP,
@@ -15,12 +16,17 @@ import {
 } from "@rlo/shared";
 import { useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { useMoveToCap } from "@/api/cuts";
 import { useMe } from "@/api/hooks";
 import { useAddCapHabit, useRemoveCapHabit, useSetCap, useUpdateCapHabit } from "@/api/salaryCap";
 import { useTalk } from "@/lib/talk";
 import { colors, space } from "@/lib/theme";
 import { Chip, FormRow, Segmented } from "../controls";
+import { SafetyNote } from "../cuts/CutActions";
+import { CutForm } from "../cuts/CutForm";
 import { Body, Button, ErrorNote, Field, Muted } from "../ui";
+import { LimitForm } from "./CapLimits";
+import { PhaseList } from "./PhaseList";
 
 const validCap = (n: number) => Number.isInteger(n) && n >= 1 && n <= MAX_CAP;
 const validHit = (n: number) => n >= 0.5 && n <= MAX_CAP_HIT && Number.isInteger(n * 2);
@@ -37,13 +43,13 @@ export function CapEditor({ cap }: { cap: SalaryCapDto }) {
       {cap.cap !== null && <CapField key={cap.cap} cap={cap.cap} />}
       {cap.habits.map((h) =>
         editing === h.id ? (
-          <HabitForm key={h.id} habit={h} needsCap={false} onDone={() => setEditing(null)} />
+          <CapHabitForm key={h.id} habit={h} needsCap={false} onDone={() => setEditing(null)} />
         ) : (
           <HabitRow key={h.id} habit={h} onEdit={() => setEditing(h.id)} />
         ),
       )}
       {editing === "new" ? (
-        <HabitForm
+        <CapHabitForm
           needsCap={cap.cap === null}
           onDone={() => setEditing(null)}
           taken={cap.habits.map((h) => h.name)}
@@ -93,16 +99,45 @@ function HabitRow({ habit: h, onEdit }: { habit: CapHabitDto; onEdit: () => void
       { text: "Keep", style: "cancel" },
       { text: "Remove", style: "destructive", onPress: () => remove.mutate(h.id) },
     ]);
+  const [open, setOpen] = useState<"limit" | "cut" | null>(null);
+  const close = () => setOpen(null);
+  if (open) {
+    return (
+      <View style={{ gap: space.sm }}>
+        <Body>{h.name}</Body>
+        {open === "limit" ? (
+          <LimitForm habit={h} onDone={close} />
+        ) : (
+          <CutForm capped={h} onDone={close} onCancel={close} />
+        )}
+      </View>
+    );
+  }
   return (
     <View style={{ gap: space.sm }}>
-      <View style={styles.inline}>
-        <View style={{ flex: 1 }}>
-          <Body numberOfLines={1}>{h.name}</Body>
-          <Muted style={{ fontSize: 13 }}>{describeHit(h.kind, h.hit)}</Muted>
-        </View>
+      <View>
+        <Body numberOfLines={1}>{h.name}</Body>
+        <Muted style={{ fontSize: 13 }}>{describeHit(h.kind, h.hit)}</Muted>
+      </View>
+      <View style={styles.actions}>
         <RowAction label="Edit" hint={h.name} color={colors.neon} onPress={onEdit} />
+        <RowAction
+          label="Limit"
+          hint={h.name}
+          color={colors.neon}
+          onPress={() => setOpen("limit")}
+        />
+        {!cutHabitProblem(h.name) && (
+          <RowAction
+            label="Cut it"
+            hint={h.name}
+            color={colors.neon}
+            onPress={() => setOpen("cut")}
+          />
+        )}
         <RowAction label="Remove" hint={h.name} color={colors.flare} onPress={confirm} />
       </View>
+      <PhaseList phases={h.before} />
       {h.note && <SafetyNote text={h.note} />}
       <ErrorNote error={remove.error} />
     </View>
@@ -133,25 +168,23 @@ function RowAction({
   );
 }
 
-function SafetyNote({ text }: { text: string }) {
-  return (
-    <View style={styles.note}>
-      <Muted>{text}</Muted>
-    </View>
-  );
-}
-
-function HabitForm({
+/** Adds a habit, edits one, or puts one that was cut back on the cap. */
+export function CapHabitForm({
   habit,
+  cut,
   needsCap,
   onDone,
+  onMoved = onDone,
   taken = [],
   canCancel = true,
 }: {
   habit?: CapHabitDto;
+  /** The cut habit being moved here. */
+  cut?: { id: string; name: string };
   /** No cap yet: ask for it with the first habit. */
   needsCap: boolean;
   onDone: () => void;
+  onMoved?: () => void;
   taken?: string[];
   canCancel?: boolean;
 }) {
@@ -159,16 +192,18 @@ function HabitForm({
   const minor = useMe().data?.ageStatus === "minor";
   const add = useAddCapHabit();
   const update = useUpdateCapHabit();
-  const [name, setName] = useState(habit?.name ?? "");
+  const move = useMoveToCap(cut?.id ?? "");
+  const [name, setName] = useState(habit?.name ?? cut?.name ?? "");
   const [kind, setKind] = useState<CapKind>(habit?.kind ?? "count");
   const [unit, setUnit] = useState(habit?.unit ?? "");
   const [hit, setHit] = useState(String(habit?.hit ?? 2));
   const [cap, setCap] = useState(String(DEFAULT_CAP));
 
   const names = new Set(taken.map((n) => n.toLowerCase()));
-  const ideas = habit
-    ? []
-    : CAP_IDEAS.filter((i) => !names.has(i.name.toLowerCase()) && !capHabitProblem(i, minor));
+  const ideas =
+    habit || cut
+      ? []
+      : CAP_IDEAS.filter((i) => !names.has(i.name.toLowerCase()) && !capHabitProblem(i, minor));
   const countUnit = kind === "count" ? unit.trim() || null : null;
   const problem = name.trim() ? capHabitProblem({ name, unit: countUnit }, minor) : null;
   const note = problem ? null : capSafetyNote(name, countUnit);
@@ -180,10 +215,10 @@ function HabitForm({
 
   const submit = () => {
     const body = { name: name.trim(), unit: countUnit, hit: toNumber(hit) };
+    const fresh = { ...body, kind, ...(needsCap && { cap: Number(cap) }) };
     if (habit) update.mutate({ id: habit.id, ...body }, { onSuccess: onDone });
-    else {
-      add.mutate({ ...body, kind, ...(needsCap && { cap: Number(cap) }) }, { onSuccess: onDone });
-    }
+    else if (cut) move.mutate(fresh, { onSuccess: onMoved });
+    else add.mutate(fresh, { onSuccess: onDone });
   };
 
   return (
@@ -256,10 +291,10 @@ function HabitForm({
       )}
       {problem && <Muted style={{ color: colors.flare }}>{problem}.</Muted>}
       {note && <SafetyNote text={note} />}
-      <ErrorNote error={add.error ?? update.error} />
+      <ErrorNote error={add.error ?? update.error ?? move.error} />
       <Button
-        title={habit ? "Save" : "Add"}
-        busy={add.isPending || update.isPending}
+        title={habit ? "Save" : cut ? "Move it" : "Add"}
+        busy={add.isPending || update.isPending || move.isPending}
         disabled={!valid}
         onPress={submit}
       />
@@ -270,13 +305,8 @@ function HabitForm({
 
 const styles = StyleSheet.create({
   inline: { flexDirection: "row", alignItems: "center", gap: space.md },
+  actions: { flexDirection: "row", gap: space.lg },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
-  note: {
-    borderWidth: 1,
-    borderColor: colors.court500,
-    borderRadius: 10,
-    padding: space.md,
-  },
   form: {
     gap: space.md,
     borderWidth: 1,
