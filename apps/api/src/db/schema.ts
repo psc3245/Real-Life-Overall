@@ -2,6 +2,7 @@ import {
   BODY_KINDS,
   WORKOUT_KINDS,
   BUG_REPORT_STATUSES,
+  CAP_KINDS,
   EXERCISE_CATEGORIES,
   OBJECTIVE_KINDS,
   OBJECTIVE_SOURCES,
@@ -510,6 +511,90 @@ export const gamePlans = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [index().on(t.userId), check("game_plans_window", sql`${t.endsOn} >= ${t.startsOn}`)],
+);
+
+export const capKind = pgEnum("cap_kind", CAP_KINDS);
+
+/**
+ * Bad habits on the Salary Cap (DESIGN.md §7.17). Kept apart from `habits`, so nothing that counts
+ * done, kept or slipped habits can pick them up.
+ */
+export const cappedHabits = pgTable(
+  "capped_habits",
+  {
+    id: id(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text().notNull(),
+    kind: capKind().notNull(),
+    unit: text(),
+    /** Off the list; what it cost in past weeks still counts there. */
+    archivedAt: timestamp({ withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index().on(t.userId)],
+);
+
+/** Every cap hit a habit has had: the latest set by a week's end applies to that whole week. */
+export const capHits = pgTable(
+  "cap_hits",
+  {
+    id: id(),
+    habitId: uuid()
+      .notNull()
+      .references(() => cappedHabits.id, { onDelete: "cascade" }),
+    fromDate: date().notNull(),
+    hit: numeric({ precision: 5, scale: 1, mode: "number" }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex().on(t.habitId, t.fromDate)],
+);
+
+/** Every cap the player has set, read like `cap_hits`. */
+export const salaryCaps = pgTable(
+  "salary_caps",
+  {
+    id: id(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    fromDate: date().notNull(),
+    cap: integer().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex().on(t.userId, t.fromDate)],
+);
+
+/** What a capped habit used on a day, in its own units (minutes for time). */
+export const capEntries = pgTable(
+  "cap_entries",
+  {
+    id: id(),
+    habitId: uuid()
+      .notNull()
+      .references(() => cappedHabits.id, { onDelete: "cascade" }),
+    localDate: date().notNull(),
+    amount: integer().notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex().on(t.habitId, t.localDate)],
+);
+
+/** Days the player reported as having nothing to log. */
+export const capClearDays = pgTable(
+  "cap_clear_days",
+  {
+    id: id(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    localDate: date().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex().on(t.userId, t.localDate)],
 );
 
 /** Like habit links: by lineage so they survive seasons. */

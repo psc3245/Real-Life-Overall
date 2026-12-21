@@ -1,4 +1,10 @@
-import { BADGE_CATALOG, BADGE_TIERS, type ProfileDto, type PublicBadgeDto } from "@rlo/shared";
+import {
+  BADGE_CATALOG,
+  BADGE_TIERS,
+  PRIVATE_BADGES,
+  type ProfileDto,
+  type PublicBadgeDto,
+} from "@rlo/shared";
 import type { Database } from "../db/client";
 import { notFound } from "../errors";
 import * as badgeRepo from "../repos/badge-repo";
@@ -37,7 +43,7 @@ async function publicBadges(
 ): Promise<PublicBadgeDto[]> {
   const best = new Map<string, PublicBadgeDto>();
   for (const row of await badgeRepo.findByUser(db, userId)) {
-    if (row.kind !== "catalog" || !row.tier) continue;
+    if (row.kind !== "catalog" || !row.tier || PRIVATE_BADGES.has(row.badgeKey)) continue;
     if (hideRatingLevels && RATING_LEVEL_BADGES.has(row.badgeKey)) continue;
     const seen = best.get(row.badgeKey);
     if (!seen || BADGE_TIERS.indexOf(row.tier) > BADGE_TIERS.indexOf(seen.tier)) {
