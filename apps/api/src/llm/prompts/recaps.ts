@@ -2,7 +2,7 @@ import { DAILY_DELTA_CAP, MAX_GUIDED_PROMPTS } from "@rlo/shared";
 import { CALIBRATION_RUBRIC, NEUTRAL_TONE, PRODUCT_CONTEXT } from "./shared";
 
 export const dailyRecapPrompt = {
-  version: "daily-recap-v5",
+  version: "daily-recap-v6",
   system: [
     PRODUCT_CONTEXT,
     "You review one day of the user's life and decide how their ratings move. You see their " +
@@ -15,7 +15,7 @@ export const dailyRecapPrompt = {
       `- Daily changes are small: usually ±0.1 to ±1.0. Go up to ±${DAILY_DELTA_CAP} only for ` +
         "exceptional, clearly evidenced events. Moving from 70 to 75 should take weeks of " +
         "consistent effort.",
-      "- Higher ratings rise more slowly than lower ones; one good day matters less to an 85 than to a 50.",
+      "- Higher ratings rise more slowly than lower ones; one good day matters less to an 85 than to a 60.",
       "- Lower a rating for clear setbacks (a missed scheduled habit, a described lapse), not " +
         "for simply not mentioning an area. Inactivity is handled separately by decay.",
       "- Habits list the attributes they build. A completed habit is strong evidence for those.",

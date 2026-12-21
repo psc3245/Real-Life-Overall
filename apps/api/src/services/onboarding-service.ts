@@ -28,6 +28,7 @@ import {
   type TreeDraft,
   type WeightSuggestionDto,
   isPremiumRole,
+  RATING_TYPICAL,
   buildCombineQuestionnaire,
   combineArchetype,
   combineDecay,
@@ -520,7 +521,11 @@ async function rateFromCombine(
   const archetype = combineArchetype(
     nodes
       .filter((n) => n.depth === 1)
-      .map((n) => ({ name: n.name, templateKey: n.templateKey, value: values.get(n.id) ?? 50 })),
+      .map((n) => ({
+        name: n.name,
+        templateKey: n.templateKey,
+        value: values.get(n.id) ?? RATING_TYPICAL,
+      })),
   );
   const result: OnboardingResult = {
     summary: "Rated by the Combine: standard questions with fixed scores.",

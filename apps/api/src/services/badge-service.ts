@@ -37,6 +37,13 @@ export function toBadgeDto(row: BadgeRow): EarnedBadgeDto {
   };
 }
 
+/** Events that set where a season's ratings start, rather than move them. */
+const START_SOURCES: ReadonlySet<string> = new Set([
+  "onboarding",
+  "recalibration",
+  "ratings_update",
+]);
+
 /** Longest run of consecutive dates in a set. */
 export function longestRun(dates: Iterable<string>): number {
   const sorted = [...new Set(dates)].sort();
@@ -116,7 +123,8 @@ export async function computeMetrics(db: Database, userId: string): Promise<Badg
     const events = await eventRepo.findActiveBySeason(db, ctx.season.id);
     const leaves = leafValuesFromEvents(events);
     const start = leafValuesFromEvents(
-      events.filter((e) => e.source === "onboarding" || e.source === "recalibration"),
+      // Ratings Updates move the scale, not the player, so they count as part of the start.
+      events.filter((e) => START_SOURCES.has(e.source)),
     );
     for (const [id, value] of leaves)
       biggestGain = Math.max(biggestGain, value - (start.get(id) ?? value));

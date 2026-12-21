@@ -65,9 +65,9 @@ describe("the Combine", () => {
     const ratings = await body<RatingsDto>(await request("/ratings"));
     // A Growth season: the rating runs underneath.
     const value = (name: string) => ratings.nodes.find((n) => n.name === name)!.rating;
-    expect(value("Cardio")).toBe(90); // (88 + 92) / 2
-    expect(value("Strength")).toBe(89);
-    expect(value("Chess")).toBeCloseTo((85 + 86 + 64 * 0.5) / 2.5, 1);
+    expect(value("Cardio")).toBe(90.5); // (89 + 92) / 2
+    expect(value("Strength")).toBe(89.5);
+    expect(value("Chess")).toBeCloseTo((86 + 87 + 71 * 0.5) / 2.5, 1);
     expect(ratings.archetype?.name).toBe("Balanced Athlete"); // the runner-up is custom
   });
 

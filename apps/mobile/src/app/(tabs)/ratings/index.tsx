@@ -228,7 +228,7 @@ function Detail({ node }: { node: RatedNodeDto }) {
 /** The latest few changes; the full feed is its own screen. */
 function RecentChanges() {
   const changes = useChangeFeed({
-    sources: ["daily_recap", "weekly_review", "decay", "recalibration"],
+    sources: ["daily_recap", "weekly_review", "decay", "recalibration", "ratings_update"],
     pageSize: 3,
   });
   const items = changes.data?.pages[0] ?? [];

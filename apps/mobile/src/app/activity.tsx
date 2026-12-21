@@ -15,7 +15,11 @@ const FILTERS: { key: string; label: string; sources?: ChangeSource[] }[] = [
   { key: "recaps", label: "Daily recaps", sources: ["daily_recap"] },
   { key: "weekly", label: "Weekly", sources: ["weekly_review"] },
   { key: "decay", label: "Decay", sources: ["decay"] },
-  { key: "setup", label: "Scouting & seasons", sources: ["onboarding", "recalibration"] },
+  {
+    key: "setup",
+    label: "Scouting & seasons",
+    sources: ["onboarding", "recalibration", "ratings_update"],
+  },
 ];
 
 /** Every rating change this season, newest first, filterable by source and category. */

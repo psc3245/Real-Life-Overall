@@ -94,7 +94,7 @@ export const newLeafRatingsOutputSchema = z.object({
   ratings: z.array(
     z.object({
       ref: z.string(),
-      value: z.number().describe("Starting rating 0-100"),
+      value: z.number().describe("Starting rating 25-100"),
       confidence: z.enum(CONFIDENCE_LEVELS),
       rationale: z.string().describe("1-2 sentences to the user on why"),
       decayGraceDays: z.number(),

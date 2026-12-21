@@ -35,6 +35,7 @@ import {
   type SoulDayInput,
   type SoulSpend,
   type UserRole,
+  RATING_MIN,
 } from "@rlo/shared";
 import { eq, like, or } from "drizzle-orm";
 import { passwordHasher } from "../src/auth/password";
@@ -702,7 +703,7 @@ async function seedPlayer(db: ReturnType<typeof createNeonDb>["db"], spec: Playe
       nodeId: nodeId.get(l.name)!,
       graceDays: l.decay[0],
       perDay: l.decay[1],
-      floor: round(l.start - 20, 1),
+      floor: Math.max(RATING_MIN, round(l.start - 20, 1)),
       authoredBy: "llm" as const,
       createdAt: onboardedAt,
     })),

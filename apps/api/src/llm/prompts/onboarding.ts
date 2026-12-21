@@ -88,7 +88,7 @@ export const followupPrompt = {
 };
 
 export const initialRatingsPrompt = {
-  version: "initial-ratings-v1",
+  version: "initial-ratings-v2",
   system: [
     PRODUCT_CONTEXT,
     "You are setting the user's starting ratings from their scouting questionnaire and follow-up " +
@@ -98,7 +98,7 @@ export const initialRatingsPrompt = {
       "How to rate:",
       "- Base each value on concrete evidence in the answers; cite it in the rationale.",
       "- Where corrections were made in the follow-up, use the corrected facts.",
-      "- Where evidence is thin, stay near 50 and mark confidence low.",
+      "- Where evidence is thin, stay near 60 and mark confidence low.",
       "- Be skeptical of implausible claims; weigh them lightly rather than rewarding them.",
       '- Rationales speak to the user ("you"), are specific, and never mention refs or this rubric.',
     ].join("\n"),
@@ -107,7 +107,7 @@ export const initialRatingsPrompt = {
       "- Physical and habit-driven attributes fade faster (short grace, higher per-day loss).",
       "- Durable skills and knowledge fade slowly (long grace, low per-day loss).",
       "- The floor is where the attribute settles after long neglect: below the starting value, " +
-        "usually 15-30 points lower.",
+        "usually 15-30 points lower, and never under 25.",
     ].join("\n"),
     "Also name the user's archetype, a 2K-style build label that captures their overall shape, " +
       "and write a short summary of strengths and gaps.",

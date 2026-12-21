@@ -269,7 +269,7 @@ describe("potential", () => {
 
     const prompt = JSON.stringify(t.model.doGenerateCalls.at(-1)!.prompt);
     expect(prompt).toContain("Current archetype: Desk Athlete: Strong at work.");
-    expect(prompt).toMatch(/Season: \d{4}-Q\d, ends \d{4}-\d{2}-\d{2}/);
+    expect(prompt).toMatch(/Season: \d{4}-\d{2}, ends \d{4}-\d{2}-\d{2}/);
   });
 
   it("renames the archetype when the review says the shape changed", async () => {

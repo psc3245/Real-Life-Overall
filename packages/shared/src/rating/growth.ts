@@ -4,7 +4,7 @@ import { leafValuesFromEvents, type LedgerEvent } from "./ledger";
 import { roundRating } from "./math";
 
 /**
- * How a season is scored (DESIGN.md §4.6). "rating" is the 0-100 OVR; "growth" (Most Improved)
+ * How a season is scored (DESIGN.md §4.6). "rating" is the 25-100 OVR; "growth" (Most Improved)
  * scores the points gained this season instead, with the rating kept underneath; "souls" levels
  * stats with souls earned from each day (§4.7), the rating again kept underneath.
  */
@@ -21,7 +21,7 @@ export const SEASON_MODE_LABELS: Record<SeasonMode, string> = {
 /** What each mode means, for the pickers (the names come from sports talk). */
 export const SEASON_MODE_INFO: Record<SeasonMode, string> = {
   rating:
-    "Your 0-100 rating for every category and attribute. It rises with what you log, fades " +
+    "Your 25-100 rating for every category and attribute. It rises with what you log, fades " +
     "with neglect, and you rank on rating boards.",
   growth:
     "Scored on points gained this season, starting from 0. Gains add up and setbacks or decay " +
@@ -40,7 +40,7 @@ export interface SourcedLedgerEvent extends LedgerEvent {
 /**
  * The part of one rating change that counts as growth: daily recap gains (setbacks don't
  * subtract) and weekly corrections both ways, so over-credited recaps are taken back. Decay,
- * onboarding and recalibration only move the hidden rating.
+ * onboarding, recalibration and Ratings Updates only move the hidden rating.
  */
 export function growthDelta(e: { source: RatingEventSource; delta: number }): number {
   if (e.source === "daily_recap") return Math.max(0, e.delta);

@@ -2,7 +2,8 @@
 
 A 2K-style overall rating for your real life, with ratings moved by an LLM. Live at
 [getovr.dev](https://getovr.dev), on the web and in an iOS app. See [docs/DESIGN.md](docs/DESIGN.md)
-for the full design, decisions and roadmap; this section is the short version.
+for the full design, decisions and roadmap, and
+[docs/RATINGS.md](docs/RATINGS.md) for how ratings work; this section is the short version.
 
 ## How it works
 
@@ -10,7 +11,7 @@ for the full design, decisions and roadmap; this section is the short version.
 
 You get an **Overall (OVR)** built from categories you choose (Fitness, Career, Social, Mind…), each
 split into attributes, the way NBA 2K splits Shooting into Mid-Range and Three-Point. Attributes can
-nest up to 3 levels below Overall. Every value is 0-100: only the leaves hold real ratings, and
+nest up to 3 levels below Overall. Every value is 25-100 and a typical adult is 60: only the leaves hold real ratings, and
 parents are weighted averages of their children.
 
 Ratings are a ledger: every change is a row with a source and a reason, so the app can always say
@@ -64,7 +65,7 @@ A season is a calendar quarter. At its end the tree and values are archived as a
 season setup lets you edit the tree and weights, and new ratings start from a recalibration. Each
 season is played in one mode, picked at setup and locked after:
 
-- **Rating:** the 0-100 OVR as described above. Premium only.
+- **Rating:** the 25-100 OVR as described above. Premium only.
 - **Growth ("Most Improved"):** you're scored on points gained this season: recap gains count,
   weekly corrections take back over-credit, decay never subtracts. The rating keeps running
   underneath, visible only to you.
