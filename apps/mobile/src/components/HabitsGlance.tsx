@@ -3,6 +3,7 @@ import {
   formatStatAverage,
   HABIT_STAT_RANGES,
   HABIT_TYPE_LABELS,
+  isCut,
   type HabitStatRange,
   type HabitStatsDto,
 } from "@rlo/shared";
@@ -36,8 +37,8 @@ export function HabitsGlance() {
   const names = new Map((ratings.data?.nodes ?? []).map((n) => [n.id, n.name]));
 
   const all = stats.data?.habits ?? [];
-  // Groups count once (their sub-habits show inside the group's card).
-  const habits = all.filter((h) => !h.habit.parentId);
+  // Groups count once (their sub-habits show inside the group's card); cut habits sit below.
+  const habits = all.filter((h) => !h.habit.parentId && !isCut(h.habit.config));
   const buckets = useHabitBuckets().data ?? [];
   const scheduled = habits.reduce((n, h) => n + h.scheduled, 0);
   const completed = habits.reduce((n, h) => n + h.completed, 0);

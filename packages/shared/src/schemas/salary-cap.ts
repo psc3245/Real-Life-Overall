@@ -302,9 +302,19 @@ export function capHabitProblem(
     return "Calories and body weight can't go on the cap. Try the habit itself, like fast food";
   }
   if (minor && (WITHDRAWAL_RISK.test(text) || OTHER_SUBSTANCE.test(text))) {
-    return "Under 18, this can't go on the cap. Add it as an avoid habit instead";
+    return "Under 18, this can't go on the cap. Cut it instead";
   }
   return null;
+}
+
+/** Eating itself is never something to quit. */
+const FOOD_ITSELF = /^\s*(?:eating|food|meals?|breakfast|lunch|dinner)\s*$/i;
+
+/** Why this can't be cut (DESIGN.md §7.17), or null. */
+export function cutHabitProblem(name: string): string | null {
+  return FOOD_NUMBERS.test(plain(name)) || FOOD_ITSELF.test(name)
+    ? "Food and body weight can't be cut. Try the habit itself, like fast food"
+    : null;
 }
 
 // Request bodies

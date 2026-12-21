@@ -3,6 +3,7 @@ import {
   describeHabitGoal,
   GROUP_RULE_LABELS,
   HABIT_TYPE_LABELS,
+  isCut,
   type HabitDto,
 } from "@rlo/shared";
 import { router } from "expo-router";
@@ -45,6 +46,9 @@ function ManageHabitsScreen() {
       ],
     );
 
+  // Habits being quit are managed on their own screens.
+  const regular = habits.data.filter((h) => !isCut(h.config));
+
   const row = (h: HabitDto) => (
     <Pressable onPress={() => edit({ id: h.id })} onLongPress={() => confirmArchive(h)}>
       <Card style={styles.row}>
@@ -82,7 +86,7 @@ function ManageHabitsScreen() {
       onRefresh={() => Promise.all([habits.refetch(), buckets.refetch()])}
     >
       <Button title="+ New habit" onPress={() => edit({})} />
-      {habits.data.length === 0 && (
+      {regular.length === 0 && (
         <Card>
           <Muted>
             Habits are the structured half of your day log. Link each one to the attributes it
@@ -92,7 +96,7 @@ function ManageHabitsScreen() {
       )}
       <BucketsCard buckets={buckets.data ?? []} />
       {bucketHabits(
-        habits.data.filter((h) => !h.parentId),
+        regular.filter((h) => !h.parentId),
         (h) => h,
         buckets.data ?? [],
       ).map((g, _, groups) => (

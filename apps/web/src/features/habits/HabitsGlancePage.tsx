@@ -3,6 +3,7 @@ import {
   formatStatAverage,
   HABIT_STAT_RANGES,
   HABIT_TYPE_LABELS,
+  isCut,
   type HabitStatRange,
   type HabitStatsDto,
 } from "@rlo/shared";
@@ -12,6 +13,7 @@ import { useHabitBuckets, useHabitStats } from "../../api/days";
 import { useRatings } from "../../api/ratings";
 import { NodeChip } from "../../components/NodeChip";
 import { ErrorNote } from "../onboarding/ErrorNote";
+import { CutSection } from "../cuts/CutSection";
 import { CapSection } from "../salary-cap/CapSection";
 import { DayStrip } from "./DayStrip";
 import { scheduleLabel } from "./ManageHabitsPage";
@@ -41,8 +43,8 @@ export function HabitsGlancePage() {
   const names = new Map((ratings.data?.nodes ?? []).map((n) => [n.id, n.name]));
 
   const all = stats.data?.habits ?? [];
-  // Groups count once (their sub-habits show inside the group's card).
-  const habits = all.filter((h) => !h.habit.parentId);
+  // Groups count once (their sub-habits show inside the group's card); cut habits sit below.
+  const habits = all.filter((h) => !h.habit.parentId && !isCut(h.habit.config));
   const buckets = useHabitBuckets().data ?? [];
   const scheduled = habits.reduce((n, h) => n + h.scheduled, 0);
   const completed = habits.reduce((n, h) => n + h.completed, 0);
@@ -139,6 +141,7 @@ export function HabitsGlancePage() {
         </section>
       ))}
       <CapSection />
+      <CutSection />
       <DebugJson label="habit stats" data={stats.data} />
     </div>
   );

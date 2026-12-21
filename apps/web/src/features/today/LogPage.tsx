@@ -3,6 +3,7 @@ import {
   addDays,
   BACKFILL_DAYS,
   groupProgress,
+  isCut,
   isDayHabitDone,
   isAvoid,
   isEntryDone,
@@ -22,6 +23,7 @@ import { SectionNav } from "../../components/SectionNav";
 import { useHashScroll } from "../../components/useHashScroll";
 import { NodeChip } from "../../components/NodeChip";
 import { ErrorNote } from "../onboarding/ErrorNote";
+import { DayCuts } from "../cuts/CutCard";
 import { DayCap } from "../salary-cap/CapCard";
 import { DayGoals } from "./DayGoals";
 import { DayBody, DayWorkouts } from "./DayTraining";
@@ -126,6 +128,7 @@ export function LogPage() {
         <div id="habits" className="scroll-mt-16 space-y-8">
           <Habits day={d} leaves={ratings.data?.nodes ?? []} />
           <DayCap date={d.date} />
+          <DayCuts date={d.date} />
         </div>
       )}
       <div id="workouts" className="scroll-mt-16 space-y-8">
@@ -201,11 +204,13 @@ function Habits({ day, leaves }: { day: DayDto; leaves: RatedNodeDto[] }) {
   const names = new Map(leaves.map((n) => [n.id, n.name]));
   const buckets = useHabitBuckets().data ?? [];
   const [showOff, setShowOff] = useState(false);
-  const scheduled = day.habits.filter((h) => h.scheduled);
+  // Habits being quit have their own section.
+  const habits = day.habits.filter((h) => !isCut(h.habit.config));
+  const scheduled = habits.filter((h) => h.scheduled);
   // Off-schedule habits stay out of the way unless already logged (a bonus day).
   const logged = (h: DayHabitDto) => Boolean(h.entry || h.children?.some((c) => c.entry));
-  const shown = day.habits.filter((h) => h.scheduled || logged(h));
-  const off = day.habits.filter((h) => !h.scheduled && !logged(h));
+  const shown = habits.filter((h) => h.scheduled || logged(h));
+  const off = habits.filter((h) => !h.scheduled && !logged(h));
   const done = scheduled.filter(isDayHabitDone);
   const groups = bucketHabits(shown, (h) => h.habit, buckets);
   const item = (h: DayHabitDto) => (
@@ -229,7 +234,7 @@ function Habits({ day, leaves }: { day: DayDto; leaves: RatedNodeDto[] }) {
           Manage habits →
         </Link>
       </div>
-      {day.habits.length === 0 && (
+      {habits.length === 0 && (
         <p className="rounded-xl border border-dashed border-court-700 p-6 text-center text-court-500">
           No habits yet.{" "}
           <Link to="/habits/manage" className="text-neon hover:underline">
@@ -238,7 +243,7 @@ function Habits({ day, leaves }: { day: DayDto; leaves: RatedNodeDto[] }) {
           to log alongside your journal.
         </p>
       )}
-      {day.habits.length > 0 && shown.length === 0 && (
+      {habits.length > 0 && shown.length === 0 && (
         <p className="text-sm text-court-500">Nothing scheduled today.</p>
       )}
       {groups.map((g) => (

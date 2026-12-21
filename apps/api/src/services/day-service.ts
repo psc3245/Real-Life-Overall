@@ -1,5 +1,7 @@
 import {
   dayOfWeek,
+  isCut,
+  isSlip,
   isEditableDate,
   isValidDate,
   localDateIn,
@@ -15,6 +17,7 @@ import type { Database } from "../db/client";
 import { badRequest, conflict, notFound } from "../errors";
 import * as dayRepo from "../repos/day-repo";
 import * as capRepo from "../repos/salary-cap-repo";
+import * as cutRepo from "../repos/cut-repo";
 import * as habitRepo from "../repos/habit-repo";
 import * as eventRepo from "../repos/rating-event-repo";
 import * as recapRepo from "../repos/recap-repo";
@@ -166,6 +169,11 @@ export async function saveEntry(
     });
     if (problem) throw badRequest(problem);
     await habitRepo.upsertEntry(db, habit.id, day, { valueNum: value.num, valueText: text });
+  }
+  // The entry decides whether a cut habit slipped, so clearing a slip drops its details too.
+  const config = habit.config as HabitConfig;
+  if (isCut(config) && !isSlip(habit.type, config, { num: value.num, text })) {
+    await cutRepo.deleteSlipsOn(db, habit.id, day);
   }
   await dayRepo.markStaleIfRecapped(db, userId, day);
   // Completing (or un-completing) a linked habit on a past day changes that day's decay.
