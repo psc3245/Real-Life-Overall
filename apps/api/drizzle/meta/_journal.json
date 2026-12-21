@@ -344,6 +344,13 @@
       "when": 1797892007668,
       "tag": "0048_cut_habits",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797894209247,
+      "tag": "0049_taper_and_moves",
+      "breakpoints": true
     }
   ]
 }

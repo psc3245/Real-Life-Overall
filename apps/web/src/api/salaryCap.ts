@@ -1,4 +1,9 @@
-import type { CreateCapHabitBody, SalaryCapDto, UpdateCapHabitBody } from "@rlo/shared";
+import type {
+  CreateCapHabitBody,
+  SalaryCapDto,
+  SetCapLimitBody,
+  UpdateCapHabitBody,
+} from "@rlo/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 
@@ -50,6 +55,10 @@ export function useUpdateCapHabit() {
       body: JSON.stringify(changes),
     }),
   );
+}
+
+export function useSetCapLimit(id: string) {
+  return useCapMutation((body: SetCapLimitBody) => put(`/habits/${id}/limit`, body));
 }
 
 export function useRemoveCapHabit() {

@@ -2,12 +2,14 @@ import {
   createCutBodySchema,
   createCutEventBodySchema,
   dateParamSchema,
+  moveToCapBodySchema,
   updateCutBodySchema,
   updateCutEventBodySchema,
 } from "@rlo/shared";
 import { Hono } from "hono";
 import type { AppEnv } from "../context";
 import * as cuts from "../services/cut-service";
+import { moveToCap } from "../services/habit-move-service";
 import { idParam, parseJson } from "../validation";
 
 /** Bad habits the player is quitting (DESIGN.md §7.17). */
@@ -41,6 +43,11 @@ export const cutRoutes = new Hono<AppEnv>()
   .delete("/:id", async (c) => {
     await cuts.stopCut(c.get("db"), c.get("userId"), idParam(c, "id", "Habit"));
     return c.body(null, 204);
+  })
+  .post("/:id/cap", async (c) => {
+    const body = await parseJson(c, moveToCapBodySchema);
+    const id = idParam(c, "id", "Habit");
+    return c.json(await moveToCap(c.get("db"), c.get("userId"), id, body), 201);
   })
   .post("/:id/events", async (c) => {
     const body = await parseJson(c, createCutEventBodySchema);

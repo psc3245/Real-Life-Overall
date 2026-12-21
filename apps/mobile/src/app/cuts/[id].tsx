@@ -3,8 +3,11 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { useCut, useStopCut } from "@/api/cuts";
+import { useSalaryCap } from "@/api/salaryCap";
 import { CutActions, CutEventForm, SafetyNote } from "@/components/cuts/CutActions";
 import { CutForm } from "@/components/cuts/CutForm";
+import { CapHabitForm } from "@/components/salary-cap/CapEditor";
+import { PhaseList } from "@/components/salary-cap/PhaseList";
 import { StatGrid, StatTile } from "@/components/StatTile";
 import { Body, Button, ErrorNote, Loading, Muted, Screen, Section } from "@/components/ui";
 import { shortDate } from "@/lib/format";
@@ -31,8 +34,10 @@ export default function CutScreen() {
 
 function CutDetail({ cut, onRefresh }: { cut: CutDetailDto; onRefresh: () => Promise<unknown> }) {
   const talk = useTalk();
-  const stop = useStopCut();
+  const stop = useStopCut(cut.id);
+  const cap = useSalaryCap();
   const [editing, setEditing] = useState(false);
+  const [moving, setMoving] = useState(false);
   const { streaks } = cut;
   const confirmStop = () =>
     Alert.alert(`Stop tracking ${cut.name}?`, "History is kept.", [
@@ -40,7 +45,7 @@ function CutDetail({ cut, onRefresh }: { cut: CutDetailDto; onRefresh: () => Pro
       {
         text: "Stop tracking",
         style: "destructive",
-        onPress: () => stop.mutate(cut.id, { onSuccess: () => router.back() }),
+        onPress: () => stop.mutate(undefined, { onSuccess: () => router.back() }),
       },
     ]);
 
@@ -115,9 +120,30 @@ function CutDetail({ cut, onRefresh }: { cut: CutDetailDto; onRefresh: () => Pro
       )}
 
       <CutLog cut={cut} />
+      <PhaseList phases={cut.before} />
 
       <ErrorNote error={stop.error} />
       {!editing && <Button title="Edit" variant="ghost" onPress={() => setEditing(true)} />}
+      {cap.data &&
+        (moving ? (
+          <View style={{ gap: space.md }}>
+            <Muted>
+              For when some is fine again, within a weekly budget. This page&apos;s history is kept.
+            </Muted>
+            <CapHabitForm
+              cut={cut}
+              needsCap={cap.data.cap === null}
+              onDone={() => setMoving(false)}
+              onMoved={() => router.back()}
+            />
+          </View>
+        ) : (
+          <Button
+            title={`Move to ${talk.salaryCap}`}
+            variant="ghost"
+            onPress={() => setMoving(true)}
+          />
+        ))}
       <Button title="Stop tracking" variant="danger" busy={stop.isPending} onPress={confirmStop} />
     </Screen>
   );

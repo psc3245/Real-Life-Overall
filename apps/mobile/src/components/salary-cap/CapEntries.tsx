@@ -1,6 +1,7 @@
 import {
   CAP_STEP,
   capEntryText,
+  limitText,
   MAX_CAP_AMOUNT,
   type CapHabitDto,
   type SalaryCapDto,
@@ -102,7 +103,11 @@ function CapEntryRow({
       <View style={styles.row}>
         <View style={{ flex: 1 }}>
           <Body numberOfLines={1}>{h.name}</Body>
-          <Muted style={{ fontSize: 13 }}>{capEntryText(h, amount)}</Muted>
+          <Muted style={{ fontSize: 13 }}>
+            {capEntryText(h, amount)}
+            {/* What's being tapped in counts before it's saved. */}
+            {h.limit ? ` · ${limitText(h, h.limit.used + amount - saved)}` : ""}
+          </Muted>
         </View>
         {h.kind === "check" ? (
           <Chip

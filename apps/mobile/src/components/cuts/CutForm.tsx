@@ -4,12 +4,13 @@ import {
   CUT_IDEAS,
   cutHabitProblem,
   isAvoid,
+  type CapHabitDto,
   MAX_CUT_REASON,
   type CutDetailDto,
 } from "@rlo/shared";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { useCreateCut, useUpdateCut } from "@/api/cuts";
+import { useCreateCut, useMoveToCut, useUpdateCut } from "@/api/cuts";
 import { useHabits } from "@/api/days";
 import { colors, space } from "@/lib/theme";
 import { Chip, FormRow } from "../controls";
@@ -17,23 +18,29 @@ import { DateField } from "../DateField";
 import { Button, ErrorNote, Field, Muted } from "../ui";
 import { SafetyNote } from "./CutActions";
 
-/** Starts quitting a habit, or edits one. `today` bounds the quit date. */
+/**
+ * Starts quitting a habit, edits one, or moves one here from the cap (from today, under the same
+ * name). `today` bounds the quit date.
+ */
 export function CutForm({
   cut,
-  today,
+  capped,
+  today = "",
   onDone,
   onCancel,
 }: {
   cut?: CutDetailDto;
-  today: string;
+  capped?: CapHabitDto;
+  today?: string;
   onDone: () => void;
   onCancel: () => void;
 }) {
   const create = useCreateCut();
   const update = useUpdateCut(cut?.id ?? "");
+  const move = useMoveToCut(capped?.id ?? "");
   const habits = useHabits().data ?? [];
   const [habitId, setHabitId] = useState<string | null>(null);
-  const [name, setName] = useState(cut?.name ?? "");
+  const [name, setName] = useState(cut?.name ?? capped?.name ?? "");
   const [reason, setReason] = useState(cut?.reason ?? "");
   const [startsOn, setStartsOn] = useState<string | null>(cut?.startsOn ?? today);
   const [replacementId, setReplacementId] = useState(cut?.replacement?.id ?? null);
@@ -42,9 +49,11 @@ export function CutForm({
   const others = habits.filter((h) => !isAvoid(h.config));
   const problem = name.trim() ? cutHabitProblem(name) : null;
   const note = problem ? null : capSafetyNote(name);
-  const dateProblem = !startsOn || startsOn > today ? "Use a real date, up to today" : null;
+  const dateProblem =
+    !capped && (!startsOn || startsOn > today) ? "Use a real date, up to today" : null;
 
   const submit = () => {
+    if (capped) return move.mutate({ reason, replacementId }, { onSuccess: onDone });
     if (!startsOn) return;
     const body = { name: name.trim(), reason, startsOn, replacementId };
     if (cut) update.mutate(body, { onSuccess: onDone });
@@ -53,7 +62,13 @@ export function CutForm({
 
   return (
     <View style={styles.form}>
-      {!cut && (
+      {capped && (
+        <Muted>
+          Quitting {capped.name} starts today, and any amount after that is a slip. It comes off the
+          cap, and its history is kept.
+        </Muted>
+      )}
+      {!cut && !capped && (
         <View style={styles.wrap}>
           {avoided.map((h) => (
             <Chip
@@ -81,15 +96,17 @@ export function CutForm({
           ))}
         </View>
       )}
-      <FormRow label="What are you quitting?">
-        <Field
-          accessibilityLabel="What are you quitting?"
-          value={name}
-          maxLength={60}
-          placeholder="e.g. Smoking"
-          onChangeText={setName}
-        />
-      </FormRow>
+      {!capped && (
+        <FormRow label="What are you quitting?">
+          <Field
+            accessibilityLabel="What are you quitting?"
+            value={name}
+            maxLength={60}
+            placeholder="e.g. Smoking"
+            onChangeText={setName}
+          />
+        </FormRow>
+      )}
       <FormRow label="Why? You'll see this when it's hard">
         <Field
           accessibilityLabel="Why"
@@ -100,9 +117,11 @@ export function CutForm({
           style={{ minHeight: 72 }}
         />
       </FormRow>
-      <FormRow label="Quit on">
-        <DateField key={habitId ?? "new"} name="Quit" value={startsOn} onChange={setStartsOn} />
-      </FormRow>
+      {!capped && (
+        <FormRow label="Quit on">
+          <DateField key={habitId ?? "new"} name="Quit" value={startsOn} onChange={setStartsOn} />
+        </FormRow>
+      )}
       {dateProblem && <Muted style={{ color: colors.flare }}>{dateProblem}.</Muted>}
       {others.length > 0 && (
         <FormRow label="Do this instead (optional)">
@@ -120,10 +139,10 @@ export function CutForm({
       )}
       {problem && <Muted style={{ color: colors.flare }}>{problem}.</Muted>}
       {note && <SafetyNote text={note} />}
-      <ErrorNote error={create.error ?? update.error} />
+      <ErrorNote error={create.error ?? update.error ?? move.error} />
       <Button
         title={cut ? "Save" : "Cut it"}
-        busy={create.isPending || update.isPending}
+        busy={create.isPending || update.isPending || move.isPending}
         disabled={!name.trim() || Boolean(problem ?? dateProblem)}
         onPress={submit}
       />
