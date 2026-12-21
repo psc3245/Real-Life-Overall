@@ -13,6 +13,7 @@ export const SOURCE_LABEL: Record<ChangeSource, string> = {
   weekly_review: "Weekly",
   decay: "Decay",
   recalibration: "New season",
+  ratings_update: "Ratings Update",
 };
 
 /** Rows of rating changes; each links to its attribute (and, with `showDates`, its day). */

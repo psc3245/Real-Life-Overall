@@ -10,11 +10,22 @@ import type { ModelResolver } from "../src/llm/providers";
 
 const migrationsFolder = resolve(import.meta.dirname, "../drizzle");
 
+/** Migrated once per test file; each test gets its own copy, which is much faster. */
+let template: Promise<File | Blob> | undefined;
+
+async function migratedTemplate() {
+  const client = new PGlite();
+  await migrate(drizzle(client, { schema, casing: DB_CASING }), { migrationsFolder });
+  const dump = await client.dumpDataDir("none");
+  await client.close();
+  return dump;
+}
+
 /** A fresh in-memory Postgres with all migrations applied. */
 export async function createTestDb(): Promise<Database> {
-  const db = drizzle(new PGlite(), { schema, casing: DB_CASING });
-  await migrate(db, { migrationsFolder });
-  return db as unknown as Database;
+  template ??= migratedTemplate();
+  const client = new PGlite({ loadDataDir: await template });
+  return drizzle(client, { schema, casing: DB_CASING }) as unknown as Database;
 }
 
 type MockGenerate = ConstructorParameters<typeof MockLanguageModelV4>[0] extends infer O

@@ -1,5 +1,6 @@
 import {
   addDays,
+  clampRating,
   computeNodeValues,
   DECAY_LIMITS,
   draftToRatingNodes,
@@ -9,6 +10,8 @@ import {
   leafValuesFromEvents,
   localDateIn,
   newLeafRatingsOutputSchema,
+  RATING_MIN,
+  RATING_TYPICAL,
   SEASON_SETUP_DAYS,
   seasonForDate,
   type SeasonCardDto,
@@ -378,7 +381,7 @@ async function rateLeavesWithModel(
     const nodeId = idByRef.get(r.ref.trim());
     if (!nodeId || !wanted.has(nodeId) || seen.has(nodeId) || !Number.isFinite(r.value)) return [];
     seen.add(nodeId);
-    const value = round(clamp(r.value, 0, 100), 1);
+    const value = round(clampRating(r.value), 1);
     const { graceDays, perDay } = DECAY_LIMITS;
     return [
       {
@@ -389,7 +392,7 @@ async function rateLeavesWithModel(
         decay: {
           graceDays: Math.round(clamp(r.decayGraceDays, graceDays.min, graceDays.max)),
           perDay: round(clamp(r.decayPerDay, perDay.min, perDay.max), 2),
-          floor: round(clamp(r.decayFloor, 0, value), 1),
+          floor: round(clamp(r.decayFloor, RATING_MIN, value), 1),
         },
       },
     ];
@@ -398,7 +401,7 @@ async function rateLeavesWithModel(
 }
 
 /**
- * Free accounts (DESIGN.md §8.9): a new leaf starts at its parent's current rating (50 without
+ * Free accounts (DESIGN.md §8.9): a new leaf starts at its parent's current rating (60 without
  * one), with its category's Combine decay; recaps move it from there.
  */
 function baselineLeafRatings(
@@ -411,13 +414,13 @@ function baselineLeafRatings(
     const node = byId.get(nodeId)!;
     const parent = node.parentId ? byId.get(node.parentId) : undefined;
     const fromParent = parent && parent.depth > 0 ? values.get(parent.id) : undefined;
-    const value = round(fromParent ?? 50, 1);
+    const value = round(fromParent ?? RATING_TYPICAL, 1);
     return {
       nodeId,
       value,
       rationale: fromParent
         ? `Starts at ${parent!.name}'s rating. Recaps move it from here.`
-        : "Starts at a typical 50. Recaps move it from here.",
+        : `Starts at a typical ${RATING_TYPICAL}. Recaps move it from here.`,
       confidence: "low" as const,
       decay: combineDecay(node.templateKey ?? parent?.templateKey ?? null, value),
     };

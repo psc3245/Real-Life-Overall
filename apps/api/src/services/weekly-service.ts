@@ -35,6 +35,7 @@ import {
   type WeeklyReviewDto,
   type WeeklyStateDto,
   type WeekRange,
+  RATING_MIN,
 } from "@rlo/shared";
 import type { z } from "zod";
 import type { Database } from "../db/client";
@@ -391,7 +392,7 @@ function normalizeOutput(
         nodeId,
         graceDays: Math.round(clamp(d.graceDays, graceDays.min, graceDays.max)),
         perDay: round(clamp(d.perDay, perDay.min, perDay.max), 2),
-        floor: round(clamp(d.floor, 0, values.get(nodeId) ?? 0), 1),
+        floor: round(clamp(d.floor, RATING_MIN, values.get(nodeId) ?? RATING_MIN), 1),
         reason: d.reason.trim(),
       };
     })

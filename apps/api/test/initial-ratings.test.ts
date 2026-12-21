@@ -55,7 +55,7 @@ describe("normalizeInitialRatings", () => {
       new Set(["a", "b"]),
     );
     expect(high).toMatchObject({ value: 100, decay: { graceDays: 30, perDay: 1, floor: 100 } });
-    expect(low).toMatchObject({ value: 0, decay: { graceDays: 1, perDay: 0.05, floor: 0 } });
+    expect(low).toMatchObject({ value: 25, decay: { graceDays: 1, perDay: 0.05, floor: 25 } });
   });
 
   it("ignores parents, unknown refs and duplicates", () => {
