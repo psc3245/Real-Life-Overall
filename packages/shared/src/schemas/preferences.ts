@@ -78,6 +78,7 @@ export type Feature = (typeof FEATURES)[number];
 export const TODAY_WIDGETS = [
   "missed",
   "habits",
+  "salaryCap",
   "rating",
   "goals",
   "journal",
@@ -92,6 +93,7 @@ export type TodayWidget = (typeof TODAY_WIDGETS)[number];
 /** The feature a widget belongs to; switching the feature off hides the widget too. */
 export const TODAY_WIDGET_FEATURE: Partial<Record<TodayWidget, Feature>> = {
   habits: "habits",
+  salaryCap: "habits",
   goals: "goals",
   journal: "journal",
   training: "workouts",

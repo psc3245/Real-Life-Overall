@@ -22,6 +22,7 @@ import { SectionNav } from "../../components/SectionNav";
 import { useHashScroll } from "../../components/useHashScroll";
 import { NodeChip } from "../../components/NodeChip";
 import { ErrorNote } from "../onboarding/ErrorNote";
+import { DayCap } from "../salary-cap/CapCard";
 import { DayGoals } from "./DayGoals";
 import { DayBody, DayWorkouts } from "./DayTraining";
 import { GuidedPrompts } from "./GuidedPrompts";
@@ -122,8 +123,9 @@ export function LogPage() {
         </div>
       )}
       {on.habits && (
-        <div id="habits" className="scroll-mt-16">
+        <div id="habits" className="scroll-mt-16 space-y-8">
           <Habits day={d} leaves={ratings.data?.nodes ?? []} />
+          <DayCap date={d.date} />
         </div>
       )}
       <div id="workouts" className="scroll-mt-16 space-y-8">

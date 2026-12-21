@@ -23,6 +23,8 @@ export interface BadgeMetrics {
   /** Highest attribute rating. */
   bestAttribute: number;
   weeklyReviews: number;
+  /** Longest run of weeks under the Salary Cap. */
+  bestCapStreak: number;
 }
 
 export interface CatalogBadge {
@@ -110,7 +112,19 @@ export const BADGE_CATALOG: CatalogBadge[] = [
     unit: "weekly reviews",
     thresholds: [1, 4, 8, 12],
   },
+  {
+    key: "under-the-cap",
+    name: "Under the Cap",
+    description: "Finish weeks under your Salary Cap.",
+    hint: "Stay at or under the cap and report at least 5 days of the week. Only you see this badge.",
+    metric: "bestCapStreak",
+    unit: "weeks in a row",
+    thresholds: [1, 4, 12, 26],
+  },
 ];
+
+/** Badges about bad habits: only the player ever sees them (DESIGN.md §7.17). */
+export const PRIVATE_BADGES: ReadonlySet<string> = new Set(["under-the-cap"]);
 
 /** Highest tier reached for a badge, or null. */
 export function tierFor(badge: CatalogBadge, metrics: BadgeMetrics): BadgeTier | null {

@@ -19,6 +19,7 @@ import { useDay, useHabitBuckets, useSaveEntry, useSaveJournal } from "@/api/day
 import { usePreferences } from "@/api/preferences";
 import { useRatings } from "@/api/ratings";
 import { DayBody, DayGoals, DayWorkouts } from "@/components/DaySections";
+import { DayCap } from "@/components/salary-cap/CapCard";
 import { DayPicker } from "@/components/DayPicker";
 import { GuidedPrompts } from "@/components/GuidedPrompts";
 import { HabitEntryInput } from "@/components/HabitEntryInput";
@@ -95,6 +96,7 @@ export default function LogScreen() {
         )}
         {on.journal && <Journal key={d.date} day={d} />}
         {on.habits && <Habits day={d} names={names} />}
+        {on.habits && <DayCap date={d.date} />}
         {on.workouts && <DayWorkouts day={d} />}
         <DayBody day={d} />
         {on.goals && <DayGoals day={d} />}

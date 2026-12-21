@@ -25,6 +25,7 @@ import * as habitRepo from "../repos/habit-repo";
 import * as eventRepo from "../repos/rating-event-repo";
 import * as userRepo from "../repos/user-repo";
 import { loadLeafContext } from "./habit-service";
+import { bestCapStreak } from "./salary-cap-service";
 
 export function toBadgeDto(row: BadgeRow): EarnedBadgeDto {
   return {
@@ -153,6 +154,7 @@ export async function computeMetrics(db: Database, userId: string): Promise<Badg
     lowestCategory: Math.round(lowestCategory * 100) / 100,
     bestAttribute: Math.round(bestAttribute * 100) / 100,
     weeklyReviews: recapCount("weekly"),
+    bestCapStreak: await bestCapStreak(db, userId),
   };
 }
 
