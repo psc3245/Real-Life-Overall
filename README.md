@@ -187,6 +187,25 @@ It also needs CocoaPods (`brew install cocoapods`). Let Expo install pods (`npm 
 `npx expo prebuild -p ios` in `apps/mobile`); a bare `pod install` fails the Reanimated and Worklets
 version checks in this monorepo. Rerun one of those after adding a package with native code.
 
+### On your own iPhone, with the dev database
+
+Plug in and unlock the phone, join the same Wi-Fi as the Mac, then:
+
+```bash
+npm run phone
+```
+
+It builds a release version that talks to this Mac's API (and so the dev database), brings the dev
+tables up to date, installs it, and runs the API until you press Ctrl-C. Rerun it if the Mac's
+network address changes. `npm run phone -- --prod` puts the normal app back.
+
+To go through onboarding again, clear the dev database. Logins and account types are kept; every
+player's data is deleted:
+
+```bash
+npm run db:reset:dev
+```
+
 ### Demo data
 
 To see the app with a few weeks of history (habits and a habit group, journals, recaps, decay, a
