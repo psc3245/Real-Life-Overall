@@ -148,7 +148,7 @@ export const weeklyReviewOutputSchema = z.object({
     .array(
       z.object({
         ref: z.string().describe('A category ref, or "overall"'),
-        value: z.number().describe("Expected rating at season end, 0-100"),
+        value: z.number().describe("Expected rating at season end, 25-100"),
       }),
     )
     .describe("Season-end projection for Overall and every category, from the current trajectory"),

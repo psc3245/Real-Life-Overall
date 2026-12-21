@@ -68,6 +68,7 @@ export const RATING_EVENT_SOURCES = [
   "weekly_review",
   "decay",
   "recalibration",
+  "ratings_update",
 ] as const;
 export type RatingEventSource = (typeof RATING_EVENT_SOURCES)[number];
 

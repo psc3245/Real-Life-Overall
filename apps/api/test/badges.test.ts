@@ -70,7 +70,7 @@ describe("badges", () => {
     expect(progress.get("climber")).toMatchObject({ value: 9, tier: "silver", next: 10 });
     expect(progress.get("iron-will")).toMatchObject({ value: 3, tier: null, next: 5 });
     expect(progress.get("closer")).toMatchObject({ value: 3, tier: null, next: 5 });
-    expect(progress.get("elite")).toMatchObject({ value: 80, tier: "bronze" });
+    expect(progress.get("elite")).toMatchObject({ value: 80, tier: null, next: 83 });
     expect(badges.recent.length).toBeGreaterThan(0);
 
     // Idempotent: asking again earns nothing new.

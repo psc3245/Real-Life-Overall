@@ -22,6 +22,6 @@ describe("leafValuesFromEvents", () => {
       { nodeId: "lo", delta: -10 },
     ]);
     expect(values.get("hi")).toBe(100);
-    expect(values.get("lo")).toBe(0);
+    expect(values.get("lo")).toBe(25);
   });
 });

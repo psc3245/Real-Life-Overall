@@ -20,7 +20,7 @@ describe("the Combine", () => {
         for (const q of questions!) {
           const scores = q.options.map(([, s]) => s);
           expect(scores, q.prompt).toEqual([...scores].sort((a, b) => a - b));
-          expect(Math.min(...scores)).toBeGreaterThanOrEqual(20);
+          expect(Math.min(...scores)).toBeGreaterThanOrEqual(25);
           expect(Math.max(...scores)).toBeLessThanOrEqual(95);
         }
       }
@@ -36,26 +36,26 @@ describe("the Combine", () => {
     expect(questions.every((q) => q.type === "single_choice")).toBe(true);
   });
 
-  it("scores the weighted mean of answers, and 50 with nothing answered", () => {
+  it("scores the weighted mean of answers, and 60 with nothing answered", () => {
     const questionnaire = buildCombineQuestionnaire([cardio, chess]);
     const [q1, q2, g1, g2, g3] = questionnaire;
     expect(q1!.id).toBe("c1");
     const ratings = scoreCombine([cardio, chess], questionnaire, {
-      [q1!.id]: "4-5", // 75
-      [q2!.id]: "About 5k", // 62
-      [g1!.id]: "12-14", // 85
-      [g2!.id]: "About average", // 50
-      [g3!.id]: "Improved a lot", // 64, half weight
+      [q1!.id]: "4-5", // 79
+      [q2!.id]: "About 5k", // 69
+      [g1!.id]: "12-14", // 86
+      [g2!.id]: "About average", // 60
+      [g3!.id]: "Improved a lot", // 71, half weight
     });
-    expect(ratings[0]).toMatchObject({ nodeId: "n1", value: 68.5, confidence: "medium" });
+    expect(ratings[0]).toMatchObject({ nodeId: "n1", value: 74, confidence: "medium" });
     expect(ratings[0]!.rationale).toContain("About 5k");
-    expect(ratings[1]).toMatchObject({ value: 66.8, confidence: "low" }); // (85+50+32)/2.5
-    expect(scoreCombine([cardio], questionnaire, {})[0]).toMatchObject({ value: 50 });
+    expect(ratings[1]).toMatchObject({ value: 72.6, confidence: "low" }); // (86+60+35.5)/2.5
+    expect(scoreCombine([cardio], questionnaire, {})[0]).toMatchObject({ value: 60 });
   });
 
   it("picks decay by category and names an archetype", () => {
     expect(combineDecay("fitness.cardio", 70)).toEqual({ graceDays: 3, perDay: 0.25, floor: 55 });
-    expect(combineDecay(null, 10).floor).toBe(0);
+    expect(combineDecay(null, 30).floor).toBe(25);
     const category = (name: string, templateKey: string | null, value: number) => ({
       name,
       templateKey,

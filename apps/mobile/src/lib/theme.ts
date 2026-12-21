@@ -68,7 +68,7 @@ export function setTierPalette(palette: TierPalette) {
   tiers = TIER_PALETTES[palette];
 }
 
-/** A rating's tier color (0-100 scale). */
+/** A rating's tier color (25-100 scale). */
 export function tierColor(value: number): string {
   return tiers[ratingTier(value)];
 }

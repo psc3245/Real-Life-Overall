@@ -16,13 +16,13 @@ const tree = {
 const json = (body: unknown) => ({ body: JSON.stringify(body) });
 
 describe("onboarding", () => {
-  it("starts in discovery with a current-quarter season", async () => {
+  it("starts in discovery with a current-month season", async () => {
     const { request } = await createTestApp();
     const res = await request("/onboarding");
     const state = (await res.json()) as OnboardingStateDto;
     expect(state.stage).toBe("discovery");
     expect(state.discovery).toEqual({ messages: [], done: false });
-    expect(state.season.label).toMatch(/^\d{4}-Q[1-4]$/);
+    expect(state.season.label).toMatch(/^\d{4}-\d{2}$/);
     expect(state.season.status).toBe("setup");
     expect(state.nodes).toEqual([]);
   });

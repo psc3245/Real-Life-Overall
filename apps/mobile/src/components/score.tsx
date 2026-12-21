@@ -16,7 +16,7 @@ import { colors, tierKeyColor } from "@/lib/theme";
 import { useAccount } from "@/api/account";
 
 /**
- * How numbers on screen are scored (DESIGN.md §4.6): ratings on the 0-100 scale, or growth
+ * How numbers on screen are scored (DESIGN.md §4.6): ratings on the 25-100 scale, or growth
  * (points gained) on a scale that fits the biggest number shown. Mirrors the web's score.tsx.
  */
 export interface Score {

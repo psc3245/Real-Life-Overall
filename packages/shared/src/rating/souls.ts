@@ -1,4 +1,4 @@
-import type { RatingTierKey } from "../constants";
+import { RATING_TYPICAL, type RatingTierKey } from "../constants";
 
 /**
  * Souls mode (DESIGN.md §4.7): the model decides what you earn, you decide what to level. Days
@@ -10,7 +10,7 @@ export const STAT_LEVEL_MIN = 1;
 export const STAT_LEVEL_MAX = 99;
 
 /** Starting levels sit below the first soft cap, so the climb to 99 is the run. */
-const START_LEVEL_PER_RATING_POINT = 0.4;
+const START_LEVEL_PER_RATING_POINT = 1 / 3;
 
 /** Past each soft cap (a Soul Level) a level costs this much more (DESIGN.md §4.7). */
 export const SOFT_CAPS: readonly { level: number; multiplier: number }[] = [
@@ -29,9 +29,9 @@ export const BOSS_SOULS_MAX = 3000;
 /** A recapped day whose rating changes net at or below this is a death. */
 export const BAD_DAY_NET = -1;
 
-/** A starting stat level from a 0-100 rating: 50 (a typical adult) starts at level 20. */
+/** A starting stat level from a rating: 60 (a typical adult) starts at level 20. */
 export function levelFromRating(rating: number | null): number {
-  const level = Math.round((rating ?? 50) * START_LEVEL_PER_RATING_POINT);
+  const level = Math.round((rating ?? RATING_TYPICAL) * START_LEVEL_PER_RATING_POINT);
   return Math.min(STAT_LEVEL_MAX, Math.max(STAT_LEVEL_MIN, level));
 }
 
