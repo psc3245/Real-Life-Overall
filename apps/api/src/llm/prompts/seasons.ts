@@ -1,4 +1,4 @@
-import { CALIBRATION_RUBRIC, NEUTRAL_TONE, PRODUCT_CONTEXT } from "./shared";
+import { BACKGROUND_RULES, CALIBRATION_RUBRIC, NEUTRAL_TONE, PRODUCT_CONTEXT } from "./shared";
 
 export const newLeafRatingsPrompt = {
   version: "season-new-leaves-v3",
@@ -10,6 +10,7 @@ export const newLeafRatingsPrompt = {
       "listed, using what you know about the user, their current ratings in related areas, and " +
       "last season's results. Without real evidence, stay near 60 with low confidence.",
     CALIBRATION_RUBRIC,
+    BACKGROUND_RULES,
     "Decay rules: physical and habit-driven attributes fade faster (short grace, higher per-day " +
       "loss); durable skills fade slowly. The floor sits 15-30 points below the starting value, never under 25.",
     NEUTRAL_TONE,

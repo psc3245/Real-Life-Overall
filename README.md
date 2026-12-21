@@ -19,12 +19,17 @@ why a number moved, chart any node over time, and re-run a past day.
 
 ### Getting rated (onboarding)
 
-1. **Discover:** a short chat with the scout about your goals and routines; it drafts a tree of
-   categories, attributes and weights. Or skip it and build your own from templates.
-2. **Build and weigh** the tree, then answer a questionnaire of concrete, behavior-anchored
+1. **You and your goals:** your date of birth (it sets who you're compared with; 13 is the minimum
+   and cards stay private under 18), optional background, then the life areas that matter and your
+   long-term and six-month goals.
+2. **Discover (Premium):** a short chat with the scout about why those goals matter; it drafts a
+   tree of categories, attributes and weights. Free accounts start from the areas they picked.
+3. **Build and weigh** the tree, then answer a questionnaire of concrete, behavior-anchored
    questions ("how many days last week did you do 20+ minutes of cardio?").
-3. **Follow-up and reveal:** the scout asks a few clarifying questions, then rates every attribute
+4. **Follow-up and reveal:** the scout asks a few clarifying questions, then rates every attribute
    with a rationale, writes its decay rules, and names your archetype. The card reveal animates it.
+
+Only age changes the scale; work, education and place never raise or lower a rating.
 
 **The Combine** is the no-AI path: fixed-score questions per template attribute, rule-based decay
 and archetype. Free accounts always use it; Premium players can choose it.

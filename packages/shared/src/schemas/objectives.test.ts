@@ -14,10 +14,10 @@ const week = { target: 3, startsOn: "2026-10-19", endsOn: "2026-10-25" };
 const days = (entries: Record<string, number>) => new Map(Object.entries(entries));
 
 describe("objectiveTerm", () => {
-  it("splits short and long term at a month", () => {
+  it("splits short and long term at six months", () => {
     expect(objectiveTerm("2026-10-19", "2026-10-25")).toBe("short");
-    expect(objectiveTerm("2026-10-01", "2026-10-31")).toBe("short");
-    expect(objectiveTerm("2026-10-25", "2026-12-31")).toBe("long");
+    expect(objectiveTerm("2026-07-01", "2026-12-31")).toBe("short");
+    expect(objectiveTerm("2026-07-01", "2027-01-15")).toBe("long");
   });
 });
 

@@ -80,6 +80,10 @@ export const users = pgTable("users", {
   preferences: jsonb().notNull().default({}),
   /** What the player wants out of life (DESIGN.md §5.8); read through `parseScoutingReport`. */
   scoutingReport: jsonb().notNull().default({}),
+  /** Sets who ratings are compared with and whether anything is shared (DESIGN.md §4.9). */
+  birthDate: date(),
+  /** Optional work, education and place (DESIGN.md §5.10); read through `parseBackground`. */
+  background: jsonb().notNull().default({}),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -240,6 +244,8 @@ export const goals = pgTable(
 );
 
 export const onboardingStage = pgEnum("onboarding_stage", [
+  "profile",
+  "goals",
   "discovery",
   "tree",
   "weights",
@@ -261,13 +267,15 @@ export const onboardingSessions = pgTable(
     seasonId: uuid()
       .notNull()
       .references(() => seasons.id, { onDelete: "cascade" }),
-    // New sessions start at "discovery" (set by the repo); the column default stays "tree"
+    // New sessions start at "profile" (set by the repo); the column default stays "tree"
     // because a migration can't use an enum value it adds in the same transaction.
     stage: onboardingStage().notNull().default("tree"),
     /** The AI scout or the Combine (DESIGN.md §5.1), set with the questionnaire. */
     method: onboardingMethod().notNull().default("scout"),
     /** What matters to the user: summarized from discovery, or typed on the weights step. */
     priorities: text(),
+    /** LifeGoals from the goals step (DESIGN.md §5.10). */
+    goals: jsonb(),
     /** ChatMessageDto[] of the discovery conversation. */
     discovery: jsonb(),
     /** The scout's explanation of the tree it drafted. */

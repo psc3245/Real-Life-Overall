@@ -10,6 +10,7 @@ import type { Database } from "../db/client";
 import { badRequest, notFound } from "../errors";
 import * as friendshipRepo from "../repos/friendship-repo";
 import type { FriendshipRow } from "../repos/friendship-repo";
+import { assertCanShare } from "./player-service";
 import * as userRepo from "../repos/user-repo";
 
 export function stateOf(row: FriendshipRow | null, viewerId: string): FriendshipState {
@@ -38,7 +39,11 @@ export async function befriend(
   userId: string,
   username: string,
 ): Promise<FriendshipState> {
+  const me = await userRepo.findById(db, userId);
+  if (!me) throw notFound("Player not found");
+  assertCanShare(me);
   const other = await otherPlayer(db, userId, username);
+  if (other.ageStatus === "minor") throw notFound("Player not found");
   const existing = await friendshipRepo.findPair(db, userId, other.id);
   if (existing?.status === "pending" && existing.addresseeId === userId) {
     if ((await friendshipRepo.countFriends(db, userId)) >= MAX_FRIENDS) {

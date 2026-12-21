@@ -10,6 +10,8 @@ import {
 } from "@/api/onboarding";
 import { Chip } from "@/components/controls";
 import { Chat } from "@/components/onboarding/Chat";
+import { GoalsStep } from "@/components/onboarding/GoalsStep";
+import { ProfileStep } from "@/components/onboarding/ProfileStep";
 import { RevealStep } from "@/components/onboarding/Reveal";
 import { useTalk } from "@/lib/talk";
 import { ScoutingStep } from "@/components/onboarding/Scouting";
@@ -21,6 +23,8 @@ import { colors, fonts, space } from "@/lib/theme";
 import { useAccount } from "@/api/account";
 
 const STEPS = [
+  { key: "profile", label: "You" },
+  { key: "goals", label: "Goals" },
   { key: "discover", label: "Discover" },
   { key: "tree", label: "Build" },
   { key: "weights", label: "Weights" },
@@ -31,6 +35,8 @@ type StepKey = (typeof STEPS)[number]["key"];
 const STEP_ORDER = STEPS.map((s) => s.key);
 
 const STAGE_TO_STEP: Record<string, StepKey> = {
+  profile: "profile",
+  goals: "goals",
   discovery: "discover",
   tree: "tree",
   weights: "weights",
@@ -40,11 +46,12 @@ const STAGE_TO_STEP: Record<string, StepKey> = {
   complete: "reveal",
 };
 
-/** Create your player: discover → build → weights → scouting → reveal (as on the web). */
+/** Create your player: you → goals → discover (Premium) → build → weights → scouting → reveal (as on the web). */
 export default function OnboardingScreen() {
   const talk = useTalk();
   const onboarding = useOnboarding();
   const saveTree = useSaveTree();
+  const { premium } = useAccount();
   /** Lets the player revisit an earlier step; null follows the server's stage. */
   const [viewing, setViewing] = useState<StepKey | null>(null);
 
@@ -59,13 +66,15 @@ export default function OnboardingScreen() {
 
   const state = onboarding.data;
   const reached = STAGE_TO_STEP[state.stage] ?? "tree";
-  // Discovery is one-way, and once questions exist the build and weights lock too.
+  // You, goals and discovery close when the tree is started, and once questions exist the build and weights lock too.
   const firstOpen = state.questionnaire
     ? STEP_ORDER.indexOf("questionnaire")
-    : state.stage === "discovery"
+    : STEP_ORDER.indexOf(reached) <= STEP_ORDER.indexOf("discover")
       ? 0
       : STEP_ORDER.indexOf("tree");
   const reachable = STEP_ORDER.slice(firstOpen, STEP_ORDER.indexOf(reached) + 1);
+  // The interview is Premium; free accounts go from goals to the tree.
+  const steps = STEPS.filter((s) => s.key !== "discover" || premium || reached === s.key);
   const step = viewing && reachable.includes(viewing) ? viewing : reached;
 
   return (
@@ -76,7 +85,7 @@ export default function OnboardingScreen() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.steps}
         >
-          {STEPS.map((s, i) => (
+          {steps.map((s, i) => (
             <Chip
               key={s.key}
               label={`${i + 1} ${s.key === "questionnaire" ? talk.scouting : s.key === "reveal" ? talk.reveal : s.label}`}
@@ -87,6 +96,8 @@ export default function OnboardingScreen() {
           ))}
         </ScrollView>
 
+        {step === "profile" && <ProfileStep state={state} onSaved={() => setViewing(null)} />}
+        {step === "goals" && <GoalsStep state={state} onSaved={() => setViewing(null)} />}
         {step === "discover" && <DiscoveryStep state={state} />}
         {step === "tree" && state.templateRationale && (
           <Card style={styles.drafted}>
@@ -130,7 +141,7 @@ const DRAFTING = [
 ];
 
 /**
- * Step 1: get to know the player, then let the scout draft their rating tree. The scout is
+ * Step 3: get to know the player, then let the scout draft their rating tree. The scout is
  * Premium (DESIGN.md §8.9); free accounts build from templates.
  */
 function DiscoveryStep({ state }: { state: OnboardingStateDto }) {
@@ -184,7 +195,7 @@ function ScoutDiscovery({ state }: { state: OnboardingStateDto }) {
   return (
     <View style={{ gap: space.lg }}>
       <Muted>
-        First, a short conversation so {talk.scout} understands what matters in your life. Then it
+        A short conversation so {talk.scout} understands your goals and why they matter. Then it
         drafts your rating tree for you to edit.
       </Muted>
       {done ? (

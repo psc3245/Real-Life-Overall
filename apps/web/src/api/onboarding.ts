@@ -1,14 +1,17 @@
 import type {
   AnswerValue,
   AttributeSuggestionDto,
+  LifeGoalsBody,
   OnboardingMethod,
   OnboardingStateDto,
+  PlayerProfileBody,
   SeasonMode,
   TreeDraftNode,
   WeightSuggestionDto,
 } from "@rlo/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
+import { profileSaved } from "./player";
 
 export const onboardingKey = ["onboarding"] as const;
 
@@ -25,6 +28,29 @@ function useStateMutation<TInput>(request: (input: TInput) => Promise<Onboarding
     mutationFn: request,
     onSuccess: (state) => queryClient.setQueryData(onboardingKey, state),
   });
+}
+
+/** Step 1: date of birth and background. */
+export function useSaveProfileStep() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (profile: PlayerProfileBody) =>
+      api<OnboardingStateDto>("/onboarding/profile", {
+        method: "PUT",
+        body: JSON.stringify(profile),
+      }),
+    onSuccess: (state) => {
+      queryClient.setQueryData(onboardingKey, state);
+      return profileSaved(queryClient, state.profile);
+    },
+  });
+}
+
+/** Step 2: life areas and goals. Empty lists skip it. */
+export function useSaveGoals() {
+  return useStateMutation((goals: LifeGoalsBody) =>
+    api<OnboardingStateDto>("/onboarding/goals", { method: "PUT", body: JSON.stringify(goals) }),
+  );
 }
 
 export function useSaveTree() {

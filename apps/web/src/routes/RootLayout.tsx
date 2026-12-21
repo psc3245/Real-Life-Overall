@@ -15,6 +15,7 @@ import { TimezoneSync } from "../components/TimezoneSync";
 import { preferencesLink, PreferencesModal } from "../features/settings/PreferencesModal";
 import type { Feature, Preferences } from "@rlo/shared";
 import { useTalk } from "../lib/talk";
+import { BirthDatePrompt } from "../features/player/BirthDatePrompt";
 import { OwnScoreProvider } from "../components/score";
 import { BugReportModal } from "../components/BugReportModal";
 import { AccountBadge } from "../components/Premium";
@@ -100,6 +101,7 @@ export function RootLayout() {
       </main>
       {auth.signedIn && <PreferencesModal />}
       {auth.signedIn && <Walkthrough />}
+      {auth.signedIn && <BirthDatePrompt />}
       <DebugPanel />
     </div>
   );

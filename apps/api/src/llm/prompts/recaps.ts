@@ -1,14 +1,15 @@
 import { DAILY_DELTA_CAP, MAX_GUIDED_PROMPTS } from "@rlo/shared";
-import { CALIBRATION_RUBRIC, NEUTRAL_TONE, PRODUCT_CONTEXT } from "./shared";
+import { CALIBRATION_RUBRIC, LIFE_GOALS, NEUTRAL_TONE, PRODUCT_CONTEXT } from "./shared";
 
 export const dailyRecapPrompt = {
-  version: "daily-recap-v6",
+  version: "daily-recap-v7",
   system: [
     PRODUCT_CONTEXT,
     "You review one day of the user's life and decide how their ratings move. You see their " +
       "current ratings, what they logged, short summaries of recent days, what you know about " +
       "them, related older days, and their focus goals for the week.",
     CALIBRATION_RUBRIC,
+    LIFE_GOALS,
     [
       "How ratings move:",
       "- Change only rated attributes with evidence from this day. Most days move 1-4 of them.",
@@ -22,7 +23,9 @@ export const dailyRecapPrompt = {
       '- Habits marked "trying to avoid" are things the user wants to stop or limit. A ' +
         "reported clean day (avoided, within the limit) is evidence for the linked attributes; a " +
         'slip is a setback. "No slip logged" is weak evidence: credit it lightly, if at all.',
-      "- Goals are targets to reach by a deadline. What the day added toward one is evidence for " +
+      "- Real progress toward a life goal, long or short term, is evidence for the attributes it " +
+        "builds and worth naming in the reason. Mentioning or planning a goal isn't progress.",
+      "- Goals logged with the day are targets to reach by a deadline. What the day added toward one is evidence for " +
         "the attributes it builds; reaching a target on this day deserves a mention.",
       "- Logged workouts (exercises, sets, personal records) are concrete evidence for fitness " +
         "and sport attributes. Weight and height entries are context, not achievements: never " +

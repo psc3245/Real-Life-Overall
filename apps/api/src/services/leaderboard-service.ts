@@ -11,6 +11,7 @@ import {
 } from "@rlo/shared";
 import type { Database } from "../db/client";
 import { notFound } from "../errors";
+import { assertCanShare } from "./player-service";
 import * as cardRepo from "../repos/card-repo";
 import * as friendshipRepo from "../repos/friendship-repo";
 import * as userRepo from "../repos/user-repo";
@@ -64,6 +65,7 @@ export async function getLeaderboard(
 ): Promise<LeaderboardDto> {
   const me = await userRepo.findById(db, userId);
   if (!me) throw notFound("User not found");
+  if (me.ageStatus === "minor") assertCanShare(me);
   const seasonLabel = seasonForDate(localDateIn(me.timezone)).label;
   const myCard = await cardRepo.findByUser(db, userId);
   const myMode = myCard?.seasonLabel === seasonLabel ? myCard.mode : null;
