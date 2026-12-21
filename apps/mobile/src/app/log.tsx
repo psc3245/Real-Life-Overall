@@ -3,6 +3,7 @@ import {
   addDays,
   BACKFILL_DAYS,
   groupProgress,
+  isCut,
   isDayHabitDone,
   isAvoid,
   isEntryDone,
@@ -19,6 +20,7 @@ import { useDay, useHabitBuckets, useSaveEntry, useSaveJournal } from "@/api/day
 import { usePreferences } from "@/api/preferences";
 import { useRatings } from "@/api/ratings";
 import { DayBody, DayGoals, DayWorkouts } from "@/components/DaySections";
+import { DayCuts } from "@/components/cuts/CutCard";
 import { DayCap } from "@/components/salary-cap/CapCard";
 import { DayPicker } from "@/components/DayPicker";
 import { GuidedPrompts } from "@/components/GuidedPrompts";
@@ -97,6 +99,7 @@ export default function LogScreen() {
         {on.journal && <Journal key={d.date} day={d} />}
         {on.habits && <Habits day={d} names={names} />}
         {on.habits && <DayCap date={d.date} />}
+        {on.habits && <DayCuts date={d.date} />}
         {on.workouts && <DayWorkouts day={d} />}
         <DayBody day={d} />
         {on.goals && <DayGoals day={d} />}
@@ -182,11 +185,13 @@ function Journal({ day }: { day: DayDto }) {
 function Habits({ day, names }: { day: DayDto; names: Map<string, string> }) {
   const buckets = useHabitBuckets().data ?? [];
   const [showOff, setShowOff] = useState(false);
-  const scheduled = day.habits.filter((h) => h.scheduled);
+  // Habits being quit have their own section.
+  const habits = day.habits.filter((h) => !isCut(h.habit.config));
+  const scheduled = habits.filter((h) => h.scheduled);
   // Off-schedule habits stay out of the way unless already logged (a bonus day).
   const logged = (h: DayHabitDto) => Boolean(h.entry || h.children?.some((c) => c.entry));
-  const shown = day.habits.filter((h) => h.scheduled || logged(h));
-  const off = day.habits.filter((h) => !h.scheduled && !logged(h));
+  const shown = habits.filter((h) => h.scheduled || logged(h));
+  const off = habits.filter((h) => !h.scheduled && !logged(h));
   const done = scheduled.filter(isDayHabitDone);
   const groups = bucketHabits(shown, (h) => h.habit, buckets);
   const item = (h: DayHabitDto) => (
@@ -201,12 +206,12 @@ function Habits({ day, names }: { day: DayDto; names: Map<string, string> }) {
         <Label>Habits{scheduled.length > 0 ? ` ${done.length}/${scheduled.length}` : ""}</Label>
         <TextLink href="/habits/manage">Manage habits →</TextLink>
       </View>
-      {day.habits.length === 0 && (
+      {habits.length === 0 && (
         <Card>
           <Muted>No habits yet. Add one to log alongside your journal.</Muted>
         </Card>
       )}
-      {day.habits.length > 0 && shown.length === 0 && <Muted>Nothing scheduled today.</Muted>}
+      {habits.length > 0 && shown.length === 0 && <Muted>Nothing scheduled today.</Muted>}
       {groups.map((g) => (
         <View key={g.bucket?.id ?? "none"} style={{ gap: space.md }}>
           {(g.bucket || groups.length > 1) && (

@@ -184,7 +184,22 @@ export interface HabitConfig {
   direction?: HabitDirection | null;
   /** Build habits with a target (TARGETED_TYPES): how an entry meets it. */
   compare?: HabitCompare | null;
+  /**
+   * Avoid habits the player is quitting (DESIGN.md §7.17). Set through /cuts only, so other habit
+   * edits (and older apps) keep it as it is.
+   */
+  cut?: HabitCut | null;
 }
+
+export interface HabitCut {
+  /** Why they're quitting, in their words; may be empty. */
+  reason: string;
+  /** A habit to do instead. */
+  replacementId: string | null;
+}
+
+/** Quitting, so listed apart from regular habits. */
+export const isCut = (config: HabitConfig) => Boolean(config.cut);
 
 export const isAvoid = (config: HabitConfig) => config.direction === "avoid";
 
@@ -207,6 +222,13 @@ export function normalizeHabitConfig(
   type: HabitType,
   input: Partial<HabitConfig> = {},
 ): HabitConfig {
+  const { cut, ...rest } = input;
+  // Quitting means none, so a cut habit has no daily allowance.
+  if (cut && rest.direction === "avoid") return { ...normalize(type, { ...rest, target: 0 }), cut };
+  return normalize(type, rest);
+}
+
+function normalize(type: HabitType, input: Partial<HabitConfig>): HabitConfig {
   const none: HabitConfig = { target: null, unit: null, min: null, max: null };
   if (type === "group") {
     const rule = input.rule ?? "all";

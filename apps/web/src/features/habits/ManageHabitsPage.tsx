@@ -3,6 +3,7 @@ import {
   describeHabitGoal,
   GROUP_RULE_LABELS,
   HABIT_TYPE_LABELS,
+  isCut,
   WEEKDAY_SHORT,
   type HabitDto,
 } from "@rlo/shared";
@@ -39,6 +40,9 @@ export function ManageHabitsPage() {
   if (habits.isPending || ratings.isPending || !today)
     return <p className="pt-10 text-court-500">Loading…</p>;
   if (habits.isError) return <ErrorNote error={habits.error} />;
+
+  // Habits being quit are managed on their own pages.
+  const regular = habits.data.filter((h) => !isCut(h.config));
 
   const row = (h: HabitDto) => (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-court-700 bg-court-900/70 p-4">
@@ -106,7 +110,7 @@ export function ManageHabitsPage() {
         <HabitEditor nodes={nodes} today={today} onDone={() => setEditing(null)} />
       )}
 
-      {habits.data.length === 0 && editing === null && (
+      {regular.length === 0 && editing === null && (
         <p className="rounded-xl border border-dashed border-court-700 p-8 text-center text-court-500">
           Habits are the structured half of your day log. Link each one to the attributes it builds
           so recaps know what your effort means.
@@ -116,7 +120,7 @@ export function ManageHabitsPage() {
       <BucketsPanel buckets={buckets.data ?? []} />
 
       {bucketHabits(
-        habits.data.filter((h) => !h.parentId),
+        regular.filter((h) => !h.parentId),
         (h) => h,
         buckets.data ?? [],
       ).map((group, _, all) => (
