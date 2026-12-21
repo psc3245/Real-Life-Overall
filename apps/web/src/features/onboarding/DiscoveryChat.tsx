@@ -14,7 +14,7 @@ const DRAFTING = [
 ];
 
 /**
- * Step 1: get to know the player, then let the scout draft their rating tree. The scout is
+ * Step 3: get to know the player, then let the scout draft their rating tree. The scout is
  * Premium (DESIGN.md §8.9); free accounts build from templates.
  */
 export function DiscoveryChat({ state }: { state: OnboardingStateDto }) {
@@ -89,7 +89,7 @@ function ScoutDiscovery({ state }: { state: OnboardingStateDto }) {
   return (
     <div className="space-y-6">
       <p className="text-court-300">
-        First, a short conversation so {talk.scout} understands what matters in your life. Then it
+        A short conversation so {talk.scout} understands your goals and why they matter. Then it
         drafts your rating tree for you to edit.
       </p>
       <div className="space-y-3" aria-live="polite">

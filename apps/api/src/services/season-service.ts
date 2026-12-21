@@ -35,6 +35,7 @@ import * as eventRepo from "../repos/rating-event-repo";
 import * as nodeRepo from "../repos/rating-node-repo";
 import * as seasonRepo from "../repos/season-repo";
 import * as userRepo from "../repos/user-repo";
+import { playerContext } from "./player-service";
 import { finalSouls } from "./souls-service";
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
@@ -350,7 +351,8 @@ async function rateLeavesWithModel(
   unrated: string[],
 ): Promise<NewLeafRating[]> {
   const { refById, idByRef } = refsFor(nodes);
-  const [profile, archived] = await Promise.all([
+  const [player, profile, archived] = await Promise.all([
+    playerContext(db, userId),
     userRepo.findProfileSummary(db, userId),
     seasonRepo.findArchived(db, userId),
   ]);
@@ -361,6 +363,7 @@ async function rateLeavesWithModel(
     schema: newLeafRatingsOutputSchema,
     system: newLeafRatingsPrompt.system,
     prompt: [
+      player,
       `What you know about the user:\n${profile || "(nothing yet)"}`,
       last
         ? `Last season (${last.label}) final ratings:\n${last.nodes

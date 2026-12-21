@@ -150,7 +150,7 @@ function ReportView({ report: r, onEdit }: { report: ScoutingReportDto; onEdit: 
           it in yourself.
         </Muted>
       )}
-      {list("Aspirations", r.aspirations)}
+      {list("Long-term goals", r.aspirations)}
       {r.priorities.length > 0 && (
         <View style={{ gap: 4 }}>
           <Text style={styles.subhead}>Priorities</Text>
@@ -170,7 +170,7 @@ function ReportView({ report: r, onEdit }: { report: ScoutingReportDto; onEdit: 
           ))}
         </View>
       )}
-      {list("Current focuses", r.focuses)}
+      {list("Goals for the next six months", r.focuses)}
       {list("Constraints", r.constraints)}
       <Button title={empty ? "Fill it in" : "Edit"} variant="ghost" onPress={onEdit} />
     </Section>
@@ -275,7 +275,7 @@ function ReportEditor({ report, onDone }: { report: ScoutingReportDto; onDone: (
   return (
     <Card style={{ gap: space.lg, borderColor: colors.neonDim }}>
       <LinesField
-        label="Aspirations"
+        label="Long-term goals"
         values={draft.aspirations}
         max={MAX_ASPIRATIONS}
         placeholder="e.g. Run a marathon before I'm 40"
@@ -350,7 +350,7 @@ function ReportEditor({ report, onDone }: { report: ScoutingReportDto; onDone: (
       </FormRow>
 
       <LinesField
-        label="Current focuses"
+        label="Goals for the next six months"
         values={draft.focuses}
         max={MAX_REPORT_FOCUSES}
         placeholder="e.g. Getting promoted this cycle"

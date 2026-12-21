@@ -34,6 +34,8 @@ const template = jsonResult({
     },
   ],
   rationale: "Fitness and craft came up most, so they lead.",
+  longTermGoals: ["Become a principal engineer"],
+  shortTermGoals: ["Half marathon in spring"],
   priorities: "Half marathon in spring; promotion to senior engineer.",
 });
 
@@ -61,6 +63,8 @@ describe("templateToDraft", () => {
         },
         { name: "fitness", description: "dup", weight: 5, templateKey: null, attributes: [] },
       ],
+      longTermGoals: [],
+      shortTermGoals: [],
       rationale: "r",
       priorities: "p",
     });
@@ -75,6 +79,8 @@ describe("templateToDraft", () => {
   });
 });
 
+const noGoals = { method: "PUT", ...json({ areas: [], goals: [] }) };
+
 describe("discovery onboarding", () => {
   it("chats, then drafts an editable tree with weights from the conversation", async () => {
     const { request, model } = await createTestApp({
@@ -85,6 +91,7 @@ describe("discovery onboarding", () => {
         template,
       ],
     });
+    await request("/onboarding/goals", noGoals);
     const opened = await state(await request("/onboarding/discovery", { method: "POST" }));
     expect(opened.discovery.messages).toEqual([
       { role: "assistant", content: "Hi! What do you want the next few months to look like?" },
@@ -132,6 +139,7 @@ describe("discovery onboarding", () => {
   it("enforces turn order and wraps up at the turn limit", async () => {
     const asks = Array.from({ length: MAX_DISCOVERY_TURNS }, (_, i) => ask(`Q${i}?`));
     const { request } = await createTestApp({ doGenerate: asks });
+    await request("/onboarding/goals", noGoals);
     expect(
       (await request("/onboarding/discovery", { method: "POST", ...json({ message: "hi" }) }))
         .status,

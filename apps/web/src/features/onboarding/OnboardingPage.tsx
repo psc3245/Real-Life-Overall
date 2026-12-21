@@ -1,15 +1,20 @@
 import { useEffect, useState } from "react";
 import { useOnboarding, useSaveTree } from "../../api/onboarding";
+import { useAccount } from "../../api/account";
 import { DiscoveryChat } from "./DiscoveryChat";
 import { ErrorNote } from "./ErrorNote";
 import { nodesToDraft } from "./draft";
+import { GoalsStep } from "./GoalsStep";
+import { ProfileStep } from "./ProfileStep";
 import { RevealStep } from "./RevealStep";
 import { ScoutingStep } from "./ScoutingStep";
-import { StepIndicator, type StepKey } from "./StepIndicator";
+import { ONBOARDING_STEPS, StepIndicator, type StepKey } from "./StepIndicator";
 import { TreeBuilder } from "./TreeBuilder";
 import { WeightsStep } from "./WeightsStep";
 
 const STAGE_TO_STEP: Record<string, StepKey> = {
+  profile: "profile",
+  goals: "goals",
   discovery: "discover",
   tree: "tree",
   weights: "weights",
@@ -18,11 +23,12 @@ const STAGE_TO_STEP: Record<string, StepKey> = {
   rating: "reveal",
   complete: "reveal",
 };
-const STEP_ORDER: StepKey[] = ["discover", "tree", "weights", "questionnaire", "reveal"];
+const STEP_ORDER = ONBOARDING_STEPS.map((s) => s.key);
 
 export function OnboardingPage() {
   const onboarding = useOnboarding();
   const saveTree = useSaveTree();
+  const { premium } = useAccount();
   /** Lets the user revisit an earlier step; null follows the server's stage. */
   const [viewing, setViewing] = useState<StepKey | null>(null);
   const stage = onboarding.data?.stage;
@@ -36,13 +42,15 @@ export function OnboardingPage() {
 
   const state = onboarding.data;
   const reached = STAGE_TO_STEP[state.stage] ?? "tree";
-  // Discovery is one-way, and once questions exist the build and weights lock too.
+  // You, goals and discovery close when the tree is started, and once questions exist the build and weights lock too.
   const firstOpen = state.questionnaire
     ? STEP_ORDER.indexOf("questionnaire")
-    : state.stage === "discovery"
+    : STEP_ORDER.indexOf(reached) <= STEP_ORDER.indexOf("discover")
       ? 0
       : STEP_ORDER.indexOf("tree");
   const reachable = STEP_ORDER.slice(firstOpen, STEP_ORDER.indexOf(reached) + 1);
+  // The interview is Premium; free accounts go from goals to the tree.
+  const steps = STEP_ORDER.filter((s) => s !== "discover" || premium || reached === s);
   const step = viewing && reachable.includes(viewing) ? viewing : reached;
 
   return (
@@ -52,9 +60,11 @@ export function OnboardingPage() {
         <h1 className="font-display text-4xl font-bold uppercase md:text-5xl">
           Create your player
         </h1>
-        <StepIndicator current={step} reachable={reachable} onSelect={setViewing} />
+        <StepIndicator steps={steps} current={step} reachable={reachable} onSelect={setViewing} />
       </header>
 
+      {step === "profile" && <ProfileStep state={state} onSaved={() => setViewing(null)} />}
+      {step === "goals" && <GoalsStep state={state} onSaved={() => setViewing(null)} />}
       {step === "discover" && <DiscoveryChat state={state} />}
       {step === "tree" && state.templateRationale && (
         <p className="rounded-xl border border-neon/30 bg-neon/5 p-4 text-sm text-court-300">

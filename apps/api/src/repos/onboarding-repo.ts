@@ -10,13 +10,15 @@ export async function findOrCreate(
   db: Executor,
   userId: string,
   seasonId: string,
+  /** Where a new session starts. */
+  stage: OnboardingStage = "profile",
 ): Promise<OnboardingSessionRow> {
   const bySeason = eq(onboardingSessions.seasonId, seasonId);
   const [existing] = await db.select().from(onboardingSessions).where(bySeason);
   if (existing) return existing;
   await db
     .insert(onboardingSessions)
-    .values({ userId, seasonId, stage: "discovery" })
+    .values({ userId, seasonId, stage })
     .onConflictDoNothing({ target: onboardingSessions.seasonId });
   const rows = await db.select().from(onboardingSessions).where(bySeason);
   return rows[0]!;
@@ -33,6 +35,7 @@ export async function update(
       | "questionnaire"
       | "answers"
       | "chat"
+      | "goals"
       | "discovery"
       | "templateRationale"
     > & {

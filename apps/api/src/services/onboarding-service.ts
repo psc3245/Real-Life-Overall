@@ -29,6 +29,17 @@ import {
   type WeightSuggestionDto,
   isPremiumRole,
   RATING_TYPICAL,
+  goalTexts,
+  MAX_ASPIRATIONS,
+  MAX_GOALS_PER_HORIZON,
+  MAX_PRIORITIES,
+  MAX_REPORT_FOCUSES,
+  MAX_REPORT_LINE,
+  starterTree,
+  type GoalHorizon,
+  type LifeGoal,
+  type LifeGoals,
+  type playerProfileBodySchema,
   buildCombineQuestionnaire,
   combineArchetype,
   combineDecay,
@@ -38,7 +49,8 @@ import {
   type SeasonDto,
 } from "@rlo/shared";
 import { PremiumRequiredError } from "../middleware/auth";
-import type { Database } from "../db/client";
+import type { z } from "zod";
+import type { Database, Executor } from "../db/client";
 import { badRequest, conflict, notFound } from "../errors";
 import type { LlmClient } from "../llm/client";
 import type { ModelMessage } from "ai";
@@ -61,14 +73,19 @@ import * as userRepo from "../repos/user-repo";
 import * as decayRuleRepo from "../repos/decay-rule-repo";
 import * as eventRepo from "../repos/rating-event-repo";
 import { awardBadges } from "./badge-service";
+import { playerContext, renderLifeGoals, savePlayerProfile } from "./player-service";
 import { ensureCurrentSeason, setSeasonMode } from "./season-service";
 import { initialRatingsSchemaFor, normalizeInitialRatings } from "./initial-ratings";
 import { templateSchema, templateToDraft } from "./template";
 import { normalizeQuestions, questionnaireSchemaFor, targetQuestionCount } from "./questionnaire";
 
-/** The tree and weights stay editable until the questionnaire is generated (structure locks). */
+/**
+ * The tree and weights stay editable until the questionnaire is generated (structure locks). The
+ * goals step can be skipped straight to a tree; the profile step (date of birth) can't.
+ */
 function isStructureEditable(session: OnboardingSessionRow): boolean {
   return (
+    session.stage === "goals" ||
     session.stage === "discovery" ||
     session.stage === "tree" ||
     session.stage === "weights" ||
@@ -88,7 +105,13 @@ async function loadSession(db: Database, userId: string) {
     await setSeasonMode(db, season.id, "growth");
     season = { ...season, mode: "growth" };
   }
-  const session = await onboardingRepo.findOrCreate(db, userId, season.id);
+  // Players who already gave a date of birth start at their goals.
+  const session = await onboardingRepo.findOrCreate(
+    db,
+    userId,
+    season.id,
+    user.ageStatus === "unknown" ? "profile" : "goals",
+  );
   return { season, session, premium: isPremiumRole(user.role) };
 }
 
@@ -98,6 +121,8 @@ export async function getState(db: Database, userId: string): Promise<Onboarding
     stage: session.stage,
     method: session.method,
     season,
+    profile: await userRepo.findPlayerProfile(db, userId),
+    goals: goalsOf(session),
     priorities: session.priorities,
     weightRationale: session.weightRationale,
     nodes: await nodeRepo.findActiveBySeason(db, season.id),
@@ -112,6 +137,7 @@ export async function getState(db: Database, userId: string): Promise<Onboarding
 const discoveryOf = (s: OnboardingSessionRow) =>
   (s.discovery ?? { messages: [], done: false }) as OnboardingStateDto["discovery"];
 
+const goalsOf = (s: OnboardingSessionRow) => s.goals as LifeGoals | null;
 // jsonb columns are written only by this service, so their shapes are trusted on read.
 const questionsOf = (s: OnboardingSessionRow) => s.questionnaire as QuestionDto[] | null;
 const answersOf = (s: OnboardingSessionRow) => (s.answers ?? {}) as Answers;
@@ -127,6 +153,103 @@ export async function setMode(
   if (session.stage === "complete") throw conflict("The mode is locked for this season");
   await setSeasonMode(db, season.id, mode);
   return getState(db, userId);
+}
+
+/** Step 1: date of birth (required) and optional background (DESIGN.md §5.10). */
+export async function saveProfile(
+  db: Database,
+  userId: string,
+  body: z.output<typeof playerProfileBodySchema>,
+): Promise<OnboardingStateDto> {
+  const { session } = await loadSession(db, userId);
+  const profile = await savePlayerProfile(db, userId, body);
+  if (!profile.birthDate) throw badRequest("Enter your date of birth");
+  if (session.stage === "profile") await onboardingRepo.update(db, session.id, { stage: "goals" });
+  return getState(db, userId);
+}
+
+/**
+ * Step 2: life areas and goals, long and short term. They go in the Scouting Report too. Premium
+ * players talk them through with the scout next; free accounts get a starter tree from them.
+ */
+export async function saveGoals(
+  db: Database,
+  userId: string,
+  goals: LifeGoals,
+): Promise<OnboardingStateDto> {
+  const { season, session, premium } = await loadSession(db, userId);
+  if (session.stage !== "goals" && session.stage !== "discovery") {
+    throw conflict("Your goals are set. Change them in your Scouting Report.");
+  }
+  await reportGoals(db, userId, goalsOf(session), goals);
+  await onboardingRepo.update(db, session.id, { goals, stage: "discovery" });
+  if (!premium) await startTree(db, userId, season.id, session.id, goals);
+  return getState(db, userId);
+}
+
+/** Moves to the build step, with a starter tree when the player picked areas. */
+async function startTree(
+  db: Database,
+  userId: string,
+  seasonId: string,
+  sessionId: string,
+  goals: LifeGoals | null,
+) {
+  if (goals?.areas.length) {
+    await writeTree(db, userId, seasonId, sessionId, starterTree(goals), { stage: "tree" });
+  } else await onboardingRepo.update(db, sessionId, { stage: "tree" });
+}
+
+/** Puts goals in the Scouting Report in place of the ones onboarding put there before. */
+async function reportGoals(
+  db: Database,
+  userId: string,
+  before: LifeGoals | null,
+  after: LifeGoals,
+) {
+  if (!before?.goals.length && !after.goals.length) return;
+  const report = await userRepo.findScoutingReport(db, userId);
+  const merge = (lines: string[], horizon: GoalHorizon, max: number) => {
+    const old = new Set(goalTexts(before, horizon));
+    const kept = lines.filter((l) => !old.has(l));
+    return [...new Set([...goalTexts(after, horizon), ...kept])].slice(0, max);
+  };
+  await userRepo.setScoutingReport(db, userId, {
+    ...report,
+    aspirations: merge(report.aspirations, "long", MAX_ASPIRATIONS),
+    focuses: merge(report.focuses, "short", MAX_REPORT_FOCUSES),
+    updatedAt: new Date().toISOString(),
+    updatedBy: "user",
+  });
+}
+
+/** With goals to go with them, fills an empty priorities list from the finished tree. */
+async function reportPriorities(
+  db: Executor,
+  userId: string,
+  seasonId: string,
+  goals: LifeGoals | null,
+) {
+  if (!goals?.areas.length && !goals?.goals.length) return;
+  const report = await userRepo.findScoutingReport(db, userId);
+  if (report.priorities.length) return;
+  const categories = (await nodeRepo.findActiveWithLineage(db, seasonId)).filter(
+    (n) => n.depth === 1,
+  );
+  await userRepo.setScoutingReport(db, userId, {
+    ...report,
+    priorities: categories
+      .sort((a, b) => b.weight - a.weight)
+      .slice(0, MAX_PRIORITIES)
+      .map((n) => ({
+        area: n.name,
+        importance: Math.min(5, Math.max(1, Math.ceil(n.weight / 2))),
+        lineageId: n.lineageId,
+        note: "",
+      })),
+    updatedAt: new Date().toISOString(),
+    updatedBy: report.updatedBy ?? "scout",
+  });
 }
 
 /** Replaces the season's whole tree. Safe because nothing is rated during onboarding. */
@@ -222,12 +345,18 @@ export async function suggestWeights(
   if (!nodes.length) throw badRequest("Save a rating tree first");
 
   const { refById, idByRef } = refsFor(nodes);
+  const player = await playerContext(db, userId);
   const output = await llm.generateStructured({
     purpose: "onboarding.weights",
     userId,
     schema: weightSuggestionOutputSchema,
     system: suggestWeightsPrompt.system,
-    prompt: suggestWeightsPrompt.user({ priorities, nodes: toPromptNodes(nodes, refById) }),
+    prompt: suggestWeightsPrompt.user({
+      priorities,
+      player,
+      goals: renderLifeGoals(goalsOf(session)),
+      nodes: toPromptNodes(nodes, refById),
+    }),
     promptVersion: suggestWeightsPrompt.version,
   });
 
@@ -301,6 +430,8 @@ export async function generateQuestionnaire(
     schema: questionnaireSchemaFor(leaves.map((id) => refById.get(id)!)),
     system: questionnairePrompt.system,
     prompt: questionnairePrompt.user({
+      player: await playerContext(db, userId),
+      goals: renderLifeGoals(goalsOf(session)),
       priorities: session.priorities,
       nodes: toPromptNodes(nodes, refById),
       targetCount: targetQuestionCount(leaves.length),
@@ -380,7 +511,7 @@ export async function continueFollowup(
 
   const nodes = await nodeRepo.findActiveBySeason(db, season.id);
   const { refById } = refsFor(nodes);
-  const context = scoutingContext(session, nodes, refById);
+  const context = scoutingContext(session, nodes, refById, await playerContext(db, userId));
 
   const updated: ChatMessageDto[] = message ? [...chat, { role: "user", content: message }] : chat;
   const messages: ModelMessage[] = [
@@ -406,13 +537,16 @@ export async function continueFollowup(
   return getState(db, userId);
 }
 
-/** Everything the scout knows: priorities, the tree, and the questionnaire answers. */
+/** Everything the scout knows: the player, their goals and priorities, the tree, and the questionnaire answers. */
 function scoutingContext(
   session: OnboardingSessionRow,
   nodes: RatingNodeDto[],
   refById: Map<string, string>,
+  player: string,
 ): string {
   return [
+    player,
+    renderLifeGoals(goalsOf(session)),
     `What matters to the user: ${session.priorities || "(not stated)"}`,
     "Rating tree (Overall is the implicit root):",
     renderTree(toPromptNodes(nodes, refById), true),
@@ -460,7 +594,7 @@ export async function rateInitial(
     schema: initialRatingsSchemaFor(leaves.map((id) => refById.get(id)!)),
     system: initialRatingsPrompt.system,
     prompt: [
-      scoutingContext(session, nodes, refById),
+      scoutingContext(session, nodes, refById, await playerContext(db, userId)),
       `Follow-up conversation:\n${transcript || "(skipped)"}`,
     ].join("\n\n"),
     promptVersion: initialRatingsPrompt.version,
@@ -492,6 +626,7 @@ export async function rateInitial(
       tx,
       ratings.map((r) => ({ nodeId: r.nodeId, ...r.decay, authoredBy: "llm" as const })),
     );
+    await reportPriorities(tx, userId, season.id, goalsOf(session));
     await seasonRepo.update(tx, season.id, {
       status: "active",
       archetype: output.archetype.name.trim(),
@@ -557,6 +692,7 @@ async function rateFromCombine(
         authoredBy: "llm" as const,
       })),
     );
+    await reportPriorities(tx, userId, season.id, goalsOf(session));
     await seasonRepo.update(tx, season.id, {
       status: "active",
       archetype: archetype.name,
@@ -592,7 +728,14 @@ export async function continueDiscovery(
     schema: discoveryOutputSchema,
     system: discoveryPrompt.system,
     prompt: [
-      { role: "user", content: discoveryPrompt.opener },
+      {
+        role: "user",
+        content: [
+          await playerContext(db, userId),
+          renderLifeGoals(goalsOf(session)),
+          discoveryPrompt.opener,
+        ].join("\n\n"),
+      },
       ...updated.map((m): ModelMessage => ({ role: m.role, content: m.content })),
     ],
     promptVersion: discoveryPrompt.version,
@@ -604,12 +747,33 @@ export async function continueDiscovery(
   return getState(db, userId);
 }
 
-/** Leave discovery and build the tree by hand from the starter templates. */
+/** Leave discovery and build the tree by hand, from the picked areas' starter templates. */
 export async function skipDiscovery(db: Database, userId: string): Promise<OnboardingStateDto> {
-  const { session } = await loadSession(db, userId);
-  if (session.stage !== "discovery") throw conflict("The discovery conversation is over");
-  await onboardingRepo.update(db, session.id, { stage: "tree" });
+  const { season, session } = await loadSession(db, userId);
+  if (session.stage !== "discovery" && session.stage !== "goals") {
+    throw conflict("The discovery conversation is over");
+  }
+  await startTree(db, userId, season.id, session.id, goalsOf(session));
   return getState(db, userId);
+}
+
+/** The goals as the conversation left them; ones worded the same keep their area. */
+function refineGoals(
+  before: LifeGoals | null,
+  output: Pick<z.infer<typeof templateSchema>, "longTermGoals" | "shortTermGoals">,
+): LifeGoals {
+  const areaOf = new Map(before?.goals.map((g) => [g.text, g.area]));
+  const read = (texts: string[], horizon: GoalHorizon): LifeGoal[] => {
+    const clean = [...new Set(texts.map((t) => t.trim().slice(0, MAX_REPORT_LINE)))]
+      .filter(Boolean)
+      .slice(0, MAX_GOALS_PER_HORIZON)
+      .map((text) => ({ text, horizon, area: areaOf.get(text) ?? null }));
+    return clean.length ? clean : (before?.goals.filter((g) => g.horizon === horizon) ?? []);
+  };
+  return {
+    areas: before?.areas ?? [],
+    goals: [...read(output.longTermGoals, "long"), ...read(output.shortTermGoals, "short")],
+  };
 }
 
 /**
@@ -635,6 +799,8 @@ export async function draftTemplate(
     schema: templateSchema,
     system: templatePrompt.system,
     prompt: [
+      await playerContext(db, userId),
+      renderLifeGoals(goalsOf(session)),
       "Starter categories (key: name — attributes):",
       CATEGORY_TEMPLATES.map(
         (t) => `- ${t.key}: ${t.name} — ${t.attributes.map((a) => a.name).join(", ")}`,
@@ -645,8 +811,13 @@ export async function draftTemplate(
     promptVersion: templatePrompt.version,
     maxOutputTokens: 8_000,
   });
+  // The conversation may have changed the goals; without any, the form's stand.
+  const before = goalsOf(session);
+  const goals = refineGoals(before, output);
+  await reportGoals(db, userId, before, goals);
   await writeTree(db, userId, season.id, session.id, templateToDraft(output), {
     stage: "tree",
+    goals,
     priorities: output.priorities.trim() || null,
     templateRationale: output.rationale.trim() || null,
     weightRationale: null,

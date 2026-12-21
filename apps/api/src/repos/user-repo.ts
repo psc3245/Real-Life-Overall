@@ -1,15 +1,27 @@
 import {
+  ageStatus,
+  parseBackground,
   parsePreferences,
   parseScoutingReport,
+  type AgeStatus,
+  type PlayerProfileDto,
   type Preferences,
   type PreferencesPatch,
+  type ProfileVisibility,
   type ScoutingReport,
 } from "@rlo/shared";
 import { eq, sql } from "drizzle-orm";
 import type { Database, Executor } from "../db/client";
 import { users } from "../db/schema";
 
-/** Columns safe to send to clients. Never select whole user rows into responses. */
+/**
+ * Whether the player is a known adult, so their card, friends and boards may be shared (DESIGN.md
+ * §4.9). Everyone else counts as private, whatever they picked.
+ */
+export const isAdultSql = sql<boolean>`coalesce(${users.birthDate} <= current_date - interval '18 years', false)`;
+export const sharedVisibilitySql = sql<ProfileVisibility>`case when ${isAdultSql} then ${users.profileVisibility}::text else 'private' end`;
+
+/** Columns safe to send to clients (`toPublic` turns the date of birth into an age status). */
 export const publicUserColumns = {
   id: users.id,
   username: users.username,
@@ -25,19 +37,29 @@ export const publicUserColumns = {
   premiumSince: users.premiumSince,
   preferences: users.preferences,
   createdAt: users.createdAt,
+  birthDate: users.birthDate,
 };
 
 type UserRow = {
   [
-    K in Exclude<keyof typeof publicUserColumns, "premiumSince">
+    K in Exclude<keyof typeof publicUserColumns, "premiumSince" | "birthDate">
   ]: (typeof publicUserColumns)[K]["_"]["data"];
-} & { premiumSince: Date | null };
-export type PublicUser = Omit<UserRow, "preferences"> & { preferences: Preferences };
+} & { premiumSince: Date | null; birthDate: string | null };
+export type PublicUser = Omit<UserRow, "preferences" | "birthDate"> & {
+  preferences: Preferences;
+  ageStatus: AgeStatus;
+};
 
-const toPublic = (row: UserRow): PublicUser => ({
-  ...row,
-  preferences: parsePreferences(row.preferences),
-});
+function toPublic({ birthDate, ...row }: UserRow): PublicUser {
+  const status = ageStatus(birthDate, new Date().toISOString().slice(0, 10));
+  return {
+    ...row,
+    preferences: parsePreferences(row.preferences),
+    ageStatus: status,
+    // The choice is kept, but takes effect only for adults (sharedVisibilitySql).
+    ...(status !== "adult" && { profileVisibility: "private", leaderboardOptIn: false }),
+  };
+}
 
 export async function findById(db: Database, id: string): Promise<PublicUser | null> {
   const rows = await db.select(publicUserColumns).from(users).where(eq(users.id, id));
@@ -49,9 +71,11 @@ export async function findByUsername(db: Database, username: string): Promise<Pu
   return rows[0] ? toPublic(rows[0]) : null;
 }
 
+const DEV_BIRTH_DATE = "1995-01-01";
+
 /**
- * Dev-mode users (tests, local experiments) start Premium so every feature is reachable; tests of
- * free accounts set the role themselves.
+ * Dev-mode users (tests, local experiments) start Premium and adult so every feature is reachable;
+ * tests of free accounts and ages set those themselves.
  */
 export async function findOrCreateDevUser(db: Database, username: string): Promise<PublicUser> {
   const [existing] = await db
@@ -67,6 +91,7 @@ export async function findOrCreateDevUser(db: Database, username: string): Promi
       displayName: username,
       role: "premium",
       premiumSince: new Date(),
+      birthDate: DEV_BIRTH_DATE,
     })
     .onConflictDoNothing({ target: users.username });
   const rows = await db.select(publicUserColumns).from(users).where(eq(users.username, username));
@@ -116,6 +141,26 @@ export async function findProfileSummary(db: Database, id: string): Promise<stri
 
 export async function setProfileSummary(db: Executor, id: string, profileSummary: string) {
   await db.update(users).set({ profileSummary }).where(eq(users.id, id));
+}
+
+export async function findPlayerProfile(db: Executor, id: string): Promise<PlayerProfileDto> {
+  const [row] = await db
+    .select({ birthDate: users.birthDate, background: users.background })
+    .from(users)
+    .where(eq(users.id, id));
+  return { birthDate: row?.birthDate ?? null, ...parseBackground(row?.background) };
+}
+
+export async function setPlayerProfile(db: Executor, id: string, profile: PlayerProfileDto) {
+  const { birthDate, ...background } = profile;
+  await db.update(users).set({ birthDate, background }).where(eq(users.id, id));
+}
+
+export async function stopSharing(db: Executor, id: string) {
+  await db
+    .update(users)
+    .set({ profileVisibility: "private", leaderboardOptIn: false })
+    .where(eq(users.id, id));
 }
 
 export async function findScoutingReport(db: Executor, id: string): Promise<ScoutingReport> {

@@ -4,6 +4,7 @@ import { CATEGORY_TEMPLATES } from "../templates";
 import type { UnitSystem } from "../units";
 import type { FeatureLock, UserRole } from "./account";
 import type { BadgeTier } from "./badges";
+import type { AgeStatus } from "./player";
 import type { Feature, Preferences } from "./preferences";
 
 /**
@@ -50,6 +51,8 @@ export interface MeDto {
   weekStart: number;
   profileVisibility: ProfileVisibility;
   leaderboardOptIn: boolean;
+  /** Sharing needs "adult"; "unknown" means no date of birth yet (DESIGN.md §4.9). */
+  ageStatus: AgeStatus;
   unitSystem: UnitSystem;
   trackWeight: boolean;
   trackHeight: boolean;

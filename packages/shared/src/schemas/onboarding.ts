@@ -1,5 +1,7 @@
 import { z } from "zod";
 import type { SeasonMode } from "../rating/growth";
+import type { LifeGoals } from "./life-goals";
+import type { PlayerProfileDto } from "./player";
 import type { Answers, ChatMessageDto, QuestionDto } from "./questionnaire";
 import {
   IMPORTANCE_MAX,
@@ -9,6 +11,8 @@ import {
 } from "../constants";
 
 export const ONBOARDING_STAGES = [
+  "profile",
+  "goals",
   "discovery",
   "tree",
   "weights",
@@ -57,6 +61,10 @@ export interface OnboardingStateDto {
   /** Picked when the questionnaire is generated. */
   method: OnboardingMethod;
   season: SeasonDto;
+  /** The player's own date of birth and background (DESIGN.md §5.10). */
+  profile: PlayerProfileDto;
+  /** Areas and goals from the goals step; null until it's answered. */
+  goals: LifeGoals | null;
   priorities: string | null;
   weightRationale: string | null;
   /** The discovery conversation; `done` once the scout has enough to draft a tree. */
@@ -167,6 +175,12 @@ export const templateOutputSchema = z.object({
     )
     .describe("3-7 categories covering what matters to this user"),
   rationale: z.string().describe("2-4 sentences to the user on why this shape and these weights"),
+  longTermGoals: z
+    .array(z.string())
+    .describe("Every long-term life goal they have now, in their words, short lines, at most 3"),
+  shortTermGoals: z
+    .array(z.string())
+    .describe("Every goal for the next six months, in their words, short lines, at most 3"),
   priorities: z
     .string()
     .describe("A compact summary of the user's goals and what matters to them, for later steps"),

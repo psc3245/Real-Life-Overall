@@ -4,6 +4,8 @@ import { Link } from "react-router";
 import { useAuthState } from "../../api/auth";
 import { useMe, type Me } from "../../api/hooks";
 import { useUpdateProfile } from "../../api/social";
+import { usePlayerProfile, useSavePlayerProfile } from "../../api/player";
+import { PlayerForm } from "../player/PlayerForm";
 import { Button } from "../../components/Button";
 import { ErrorNote } from "../onboarding/ErrorNote";
 import { TrackingSettings } from "../body/TrackingSettings";
@@ -29,6 +31,7 @@ export function SettingsPage() {
   const sections = [
     { id: "account", label: "Account type" },
     { id: "profile", label: "Profile" },
+    { id: "about", label: "About you" },
     ...(auth.mode === "better-auth" ? [{ id: "security", label: "Sign-in & security" }] : []),
     { id: "sharing", label: "Sharing" },
     { id: "units", label: "Units & body" },
@@ -44,6 +47,7 @@ export function SettingsPage() {
         <div className="min-w-0 space-y-6">
           <AccountSettings me={me.data} id="account" />
           <ProfileForm me={me.data} />
+          <AboutSection />
           {auth.mode === "better-auth" && <SignInSettings id="security" />}
           <SharingSection me={me.data} />
           <TrackingSettings me={me.data} id="units" />
@@ -147,9 +151,53 @@ function ProfileForm({ me }: { me: Me }) {
   );
 }
 
+/** Date of birth and background (DESIGN.md §5.10): never shown to other players. */
+function AboutSection() {
+  const profile = usePlayerProfile();
+  const save = useSavePlayerProfile();
+  return (
+    <SettingsCard
+      id="about"
+      title="About you"
+      description="Your age sets who your ratings are compared with. The rest helps us ask better questions and never changes a rating. Only you can see it."
+    >
+      <SettingBlock>
+        <ErrorNote error={profile.error} />
+        {profile.data && (
+          <PlayerForm
+            // Start again from the saved copy after each save.
+            key={JSON.stringify(profile.data)}
+            profile={profile.data}
+            requireChange
+            submitLabel="Save"
+            saving={save.isPending}
+            error={save.error}
+            onSave={(changes) => save.mutate(changes)}
+          >
+            {save.isSuccess && <span className="text-sm text-neon">Saved</span>}
+          </PlayerForm>
+        )}
+      </SettingBlock>
+    </SettingsCard>
+  );
+}
+
 function SharingSection({ me }: { me: Me }) {
   const update = useUpdateProfile();
   const isPublic = me.profileVisibility === "public";
+  if (me.ageStatus !== "adult") {
+    return (
+      <SettingsCard id="sharing" title="Sharing">
+        <SettingBlock>
+          <p className="text-sm text-court-300">
+            {me.ageStatus === "minor"
+              ? "Your profile is private. Sharing, friends and leaderboards are for players 18 and over."
+              : "Your card is private until you add your date of birth above."}
+          </p>
+        </SettingBlock>
+      </SettingsCard>
+    );
+  }
   return (
     <SettingsCard
       id="sharing"

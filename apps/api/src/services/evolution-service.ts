@@ -133,9 +133,9 @@ export function renderScoutingReport(
       : report.updatedAt
         ? `Last updated by you on ${report.updatedAt.slice(0, 10)}.`
         : "Empty so far: build it from everything you know.",
-    `Aspirations:\n${list(report.aspirations)}`,
+    `Aspirations (long-term goals):\n${list(report.aspirations)}`,
     `Priorities:\n${priorities.join("\n") || "(none)"}`,
-    `Current focuses:\n${list(report.focuses)}`,
+    `Focuses (goals for the next six months):\n${list(report.focuses)}`,
     `Constraints:\n${list(report.constraints)}`,
   ].join("\n");
 }

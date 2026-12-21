@@ -24,6 +24,13 @@ export function FeatureGate({ feature, children }: { feature: Feature; children:
   }
   if (locked[feature] === "premium")
     return <PremiumLocked title={info.label} detail={info.detail} />;
+  if (locked[feature] === "age") {
+    return (
+      <Screen title={info.label}>
+        <Muted>{info.label} is for players 18 and over.</Muted>
+      </Screen>
+    );
+  }
   if (prefs.features[feature]) return children;
   return (
     <Screen title={info.label}>

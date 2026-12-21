@@ -58,6 +58,7 @@ async function main() {
         password: hash,
       });
       await db.insert(users).values({
+        birthDate: "1994-05-14",
         email,
         username: a.username,
         displayName: a.name,
