@@ -39,6 +39,7 @@ import { renderMemories, searchMemories } from "./memory-service";
 import { currentFocus } from "./weekly-service";
 import { ageContext, renderReportGoals } from "./player-service";
 import { GAME_PLANS_HEADING, gamePlansOn, renderGamePlans } from "./game-plan-service";
+import { capForRecap, SALARY_CAP_HEADING } from "./salary-cap-service";
 import * as userRepo from "../repos/user-repo";
 import { loadLeafContext } from "./habit-service";
 import { normalizePrompts, normalizeRecapChanges } from "./recap-changes";
@@ -131,6 +132,7 @@ export function hasContent(day: DayDto): boolean {
     flatHabits(day).some((h) => h.entry !== null) ||
     day.objectives.some((o) => o.logged !== null) ||
     day.workouts.length > 0 ||
+    Boolean(day.capLogged) ||
     day.prompts.some((p) => p.answer?.trim())
   );
 }
@@ -243,12 +245,13 @@ export async function runDailyRecap(
   const { refById, idByRef } = refsFor(ctx.nodes);
   const recent = await recapRepo.findRecentDaily(db, userId, addDays(day, -7), day);
   // Long-term memory: the profile, older days sharing words with this one, the week's focus.
-  const [age, report, profile, focus, plans, memories] = await Promise.all([
+  const [age, report, profile, focus, plans, cap, memories] = await Promise.all([
     ageContext(db, userId),
     userRepo.findScoutingReport(db, userId),
     userRepo.findProfileSummary(db, userId),
     currentFocus(db, userId),
     gamePlansOn(db, userId, day),
+    capForRecap(db, userId, day),
     searchMemories(
       db,
       userId,
@@ -276,6 +279,7 @@ export async function runDailyRecap(
       `This week's focus goals:\n${focus.map((g) => `- ${g.title}: ${g.detail}`).join("\n") || "(none)"}`,
       plans.length > 0 && `${GAME_PLANS_HEADING}:\n${renderGamePlans(plans)}`,
       renderDay(view, refById, recent),
+      cap && `${SALARY_CAP_HEADING}:\n${cap}`,
       `Related older days:\n${renderMemories(memories) || "(none)"}`,
     ]
       .filter(Boolean)

@@ -35,6 +35,7 @@ import {
   statusTone,
 } from "../goals/ObjectiveProgress";
 import { CoachCard } from "../coach/CoachCard";
+import { CapCard } from "../salary-cap/CapCard";
 import { FocusCard } from "./FocusCard";
 import { preferencesLink } from "../settings/PreferencesModal";
 import { formatElapsed, formatVolume } from "../workouts/format";
@@ -78,6 +79,7 @@ export function TodayPage() {
   const widgets: Record<TodayWidget, ReactNode> = {
     missed: <MissedRecaps today={d.today} />,
     habits: <HabitsCard day={d} hideDone={t.hideDoneHabits} />,
+    salaryCap: <CapCard />,
     rating: ratings.data && <RatingCard nodes={ratings.data.nodes} movers={t.moversShown} />,
     goals: <GoalsCard day={d} limit={t.goalsShown} />,
     journal: <JournalCard day={d} />,

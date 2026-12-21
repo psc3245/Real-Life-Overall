@@ -5,9 +5,11 @@ import { usePreferences } from "@/api/preferences";
 import { useQueryClient } from "@tanstack/react-query";
 import { habitsKey } from "@/api/days";
 import { objectivesKey } from "@/api/objectives";
+import { salaryCapKey } from "@/api/salaryCap";
 import { Segmented } from "@/components/controls";
 import { GoalsView } from "@/components/GoalsView";
 import { HabitsGlance } from "@/components/HabitsGlance";
+import { CapSection } from "@/components/salary-cap/CapSection";
 import { Card, Muted, Screen } from "@/components/ui";
 import { useTalk } from "@/lib/talk";
 
@@ -36,7 +38,7 @@ export default function PlaybookScreen() {
   const queryClient = useQueryClient();
   const refresh = () =>
     Promise.all(
-      (shown === "habits" ? [habitsKey] : [objectivesKey]).map((queryKey) =>
+      (shown === "habits" ? [habitsKey, salaryCapKey] : [objectivesKey]).map((queryKey) =>
         queryClient.invalidateQueries({ queryKey }),
       ),
     );
@@ -60,7 +62,12 @@ export default function PlaybookScreen() {
           <Muted>Habits and goals are both switched off in Personalize.</Muted>
         </Card>
       )}
-      {shown === "habits" && <HabitsGlance />}
+      {shown === "habits" && (
+        <>
+          <HabitsGlance />
+          <CapSection />
+        </>
+      )}
       {shown === "goals" && <GoalsView />}
     </Screen>
   );

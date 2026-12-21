@@ -12,6 +12,7 @@ import { useHabitBuckets, useHabitStats } from "../../api/days";
 import { useRatings } from "../../api/ratings";
 import { NodeChip } from "../../components/NodeChip";
 import { ErrorNote } from "../onboarding/ErrorNote";
+import { CapSection } from "../salary-cap/CapSection";
 import { DayStrip } from "./DayStrip";
 import { scheduleLabel } from "./ManageHabitsPage";
 import { StatTile } from "../../components/StatTile";
@@ -137,6 +138,7 @@ export function HabitsGlancePage() {
           </ul>
         </section>
       ))}
+      <CapSection />
       <DebugJson label="habit stats" data={stats.data} />
     </div>
   );

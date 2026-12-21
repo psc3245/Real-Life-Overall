@@ -52,6 +52,10 @@ export const FEATURE_GROUPS: { label: string; features: Feature[] }[] = [
 export const WIDGET_INFO: Record<TodayWidget, { label: string; detail: string }> = {
   missed: { label: "Missed recaps", detail: "A reminder when a logged day hasn't been recapped." },
   habits: { label: "Habits", detail: "Today's scheduled habits and how many are done." },
+  salaryCap: {
+    label: "Salary Cap",
+    detail: "Room left this week for bad habits, once you've set a cap.",
+  },
   rating: { label: "Your rating", detail: "Overall, its 7-day trend and the hottest movers." },
   goals: { label: "Goals", detail: "Running goals with progress and pace." },
   journal: { label: "Journal", detail: "A peek at today's entry and guided questions." },
