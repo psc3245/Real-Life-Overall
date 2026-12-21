@@ -12,8 +12,11 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
+    "db:reset:dev": "tsx --env-file=.env scripts/reset-dev.ts",
     "seed:demo": "tsx --env-file=.env scripts/seed-demo.ts",
     "seed:accounts": "tsx --env-file=.env scripts/seed-accounts.ts",
+    "seed:admin": "tsx --env-file=.env scripts/seed-admin.ts",
+    "seed:admin:prod": "tsx --env-file=../../.env.local scripts/seed-admin.ts",
     "set-role": "tsx --env-file=.env scripts/set-role.ts"
   },
   "dependencies": {
