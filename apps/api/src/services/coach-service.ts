@@ -64,6 +64,7 @@ import { archiveHabit, createHabit, loadLeafContext, type LeafContext } from "./
 import { archiveObjective, createObjective, listObjectives } from "./objective-service";
 import { currentFocus } from "./weekly-service";
 import { GAME_PLANS_HEADING, gamePlansOn, renderGamePlans } from "./game-plan-service";
+import { CUTS_COACH_HEADING, cutsForCoach } from "./cut-service";
 import { capForCoach, SALARY_CAP_COACH_HEADING } from "./salary-cap-service";
 import {
   createTemplate,
@@ -268,7 +269,7 @@ async function buildContext(db: Database, userId: string, date?: string) {
   const { features } = user.preferences;
   const refs = ctx ? refsFor(ctx.nodes) : { refById: new Map(), idByRef: new Map() };
 
-  const [profile, report, focus, goals, recaps, habits, events, day, lookup, plans, cap] =
+  const [profile, report, focus, goals, recaps, habits, events, day, lookup, plans, cap, cuts] =
     await Promise.all([
       userRepo.findProfileSummary(db, userId),
       userRepo.findScoutingReport(db, userId),
@@ -281,6 +282,7 @@ async function buildContext(db: Database, userId: string, date?: string) {
       features.workouts ? loadLookup(db, userId) : null,
       features.goals ? gamePlansOn(db, userId, today) : [],
       features.habits ? capForCoach(db, userId) : null,
+      features.habits ? cutsForCoach(db, userId) : null,
     ]);
   const dayRefs = refsForDay(day);
   const values = ctx ? computeNodeValues(ctx.nodes, leafValuesFromEvents(events)) : new Map();
@@ -306,6 +308,7 @@ async function buildContext(db: Database, userId: string, date?: string) {
         renderTree(toPromptNodes(ctx.nodes, refs.refById, growth), true),
     features.habits && `Habits:\n${habits || "(none)"}`,
     cap && `${SALARY_CAP_COACH_HEADING}:\n${cap}`,
+    cuts && `${CUTS_COACH_HEADING}:\n${cuts}`,
     features.goals && `Goals:\n${renderGoals(goals as ObjectiveDto[]) || "(none running)"}`,
     features.goals && `${GAME_PLANS_HEADING}:\n${renderGamePlans(plans) || "(none)"}`,
     `This week's focus from the weekly review:\n${focus.map((f) => `- ${f.title}: ${f.detail}`).join("\n") || "(none)"}`,

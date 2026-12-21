@@ -8,6 +8,7 @@ import {
   formatHabitEntry,
   formatSouls,
   groupProgress,
+  isCut,
   isDayHabitDone,
   TODAY_WIDGET_FEATURE,
   TREND_THRESHOLD,
@@ -35,6 +36,7 @@ import {
   statusTone,
 } from "../goals/ObjectiveProgress";
 import { CoachCard } from "../coach/CoachCard";
+import { CutCard } from "../cuts/CutCard";
 import { CapCard } from "../salary-cap/CapCard";
 import { FocusCard } from "./FocusCard";
 import { preferencesLink } from "../settings/PreferencesModal";
@@ -80,6 +82,7 @@ export function TodayPage() {
     missed: <MissedRecaps today={d.today} />,
     habits: <HabitsCard day={d} hideDone={t.hideDoneHabits} />,
     salaryCap: <CapCard />,
+    cuts: <CutCard />,
     rating: ratings.data && <RatingCard nodes={ratings.data.nodes} movers={t.moversShown} />,
     goals: <GoalsCard day={d} limit={t.goalsShown} />,
     journal: <JournalCard day={d} />,
@@ -232,10 +235,10 @@ function withBucketHeadings(items: DayHabitDto[], buckets: HabitBucketDto[]) {
 
 function HabitsCard({ day, hideDone }: { day: DayDto; hideDone: boolean }) {
   const talk = useTalk();
-  const scheduled = day.habits.filter((h) => h.scheduled);
-  const extra = day.habits.filter(
-    (h) => !h.scheduled && (h.entry || h.children?.some((c) => c.entry)),
-  );
+  // Habits being quit have their own card.
+  const habits = day.habits.filter((h) => !isCut(h.habit.config));
+  const scheduled = habits.filter((h) => h.scheduled);
+  const extra = habits.filter((h) => !h.scheduled && (h.entry || h.children?.some((c) => c.entry)));
   const done = isDayHabitDone;
   const count = scheduled.filter(done).length;
   const buckets = useHabitBuckets().data ?? [];

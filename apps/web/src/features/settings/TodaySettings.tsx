@@ -25,6 +25,10 @@ const WIDGET_INFO: Record<TodayWidget, { label: string; detail: string }> = {
     label: "Salary Cap",
     detail: "Room left this week for bad habits, once you've set a cap.",
   },
+  cuts: {
+    label: "Cut habits",
+    detail: "Days clean, and one tap for an urge resisted or a slip.",
+  },
   rating: { label: "Your rating", detail: "Overall, its 7-day trend and the hottest movers." },
   goals: { label: "Goals", detail: "Running goals with progress and pace." },
   journal: { label: "Journal", detail: "A peek at today's entry and guided questions." },

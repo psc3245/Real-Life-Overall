@@ -5,7 +5,6 @@ import {
   countryName,
   EDUCATION_LABELS,
   EDUCATION_LEVELS,
-  isValidDate,
   localDateIn,
   MAX_OCCUPATION,
   MAX_REGION,
@@ -17,6 +16,7 @@ import {
 import { useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { Chip, FormRow } from "@/components/controls";
+import { DateField } from "@/components/DateField";
 import { Sheet } from "@/components/Sheet";
 import { Body, Button, Card, ErrorNote, Field, Muted } from "@/components/ui";
 import { colors, space } from "@/lib/theme";
@@ -70,7 +70,8 @@ export function PlayerForm({
   return (
     <View style={{ gap: space.lg }}>
       <FormRow label="Date of birth">
-        <BirthDateField
+        <DateField
+          name="Birth"
           value={draft.birthDate}
           disabled={locked}
           onChange={(birthDate) => {
@@ -134,45 +135,6 @@ export function PlayerForm({
         disabled={saving || (requireChange && !dirty)}
         onPress={submit}
       />
-    </View>
-  );
-}
-
-/** Month, day and year as numbers; null until they make a real date. */
-function BirthDateField({
-  value,
-  onChange,
-  disabled,
-}: {
-  value: string | null;
-  onChange: (date: string | null) => void;
-  disabled: boolean;
-}) {
-  const [parts, setParts] = useState(() => {
-    const [year = "", month = "", day = ""] = value?.split("-") ?? [];
-    return { month, day, year };
-  });
-  const edit = (key: keyof typeof parts, text: string) => {
-    const next = { ...parts, [key]: text.replace(/\D/g, "") };
-    setParts(next);
-    const date = `${next.year}-${next.month.padStart(2, "0")}-${next.day.padStart(2, "0")}`;
-    onChange(isValidDate(date) ? date : null);
-  };
-  return (
-    <View style={{ flexDirection: "row", gap: space.sm }}>
-      {(["month", "day", "year"] as const).map((key) => (
-        <Field
-          key={key}
-          accessibilityLabel={`Birth ${key}`}
-          value={parts[key]}
-          editable={!disabled}
-          placeholder={key[0]!.toUpperCase() + key.slice(1)}
-          keyboardType="number-pad"
-          maxLength={key === "year" ? 4 : 2}
-          onChangeText={(t) => edit(key, t)}
-          style={{ flex: key === "year" ? 1.4 : 1, opacity: disabled ? 0.5 : 1 }}
-        />
-      ))}
     </View>
   );
 }

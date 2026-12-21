@@ -39,6 +39,7 @@ import { renderMemories, searchMemories } from "./memory-service";
 import { currentFocus } from "./weekly-service";
 import { ageContext, renderReportGoals } from "./player-service";
 import { GAME_PLANS_HEADING, gamePlansOn, renderGamePlans } from "./game-plan-service";
+import { CUTS_HEADING, cutsForRecap } from "./cut-service";
 import { capForRecap, SALARY_CAP_HEADING } from "./salary-cap-service";
 import * as userRepo from "../repos/user-repo";
 import { loadLeafContext } from "./habit-service";
@@ -245,13 +246,14 @@ export async function runDailyRecap(
   const { refById, idByRef } = refsFor(ctx.nodes);
   const recent = await recapRepo.findRecentDaily(db, userId, addDays(day, -7), day);
   // Long-term memory: the profile, older days sharing words with this one, the week's focus.
-  const [age, report, profile, focus, plans, cap, memories] = await Promise.all([
+  const [age, report, profile, focus, plans, cap, cuts, memories] = await Promise.all([
     ageContext(db, userId),
     userRepo.findScoutingReport(db, userId),
     userRepo.findProfileSummary(db, userId),
     currentFocus(db, userId),
     gamePlansOn(db, userId, day),
     capForRecap(db, userId, day),
+    cutsForRecap(db, userId, day),
     searchMemories(
       db,
       userId,
@@ -280,6 +282,7 @@ export async function runDailyRecap(
       plans.length > 0 && `${GAME_PLANS_HEADING}:\n${renderGamePlans(plans)}`,
       renderDay(view, refById, recent),
       cap && `${SALARY_CAP_HEADING}:\n${cap}`,
+      cuts && `${CUTS_HEADING}:\n${cuts}`,
       `Related older days:\n${renderMemories(memories) || "(none)"}`,
     ]
       .filter(Boolean)

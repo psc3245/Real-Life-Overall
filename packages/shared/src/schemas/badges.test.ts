@@ -11,6 +11,7 @@ const metrics = (over: Partial<BadgeMetrics> = {}): BadgeMetrics => ({
   bestAttribute: 0,
   weeklyReviews: 0,
   bestCapStreak: 0,
+  bestCleanStreak: 0,
   ...over,
 });
 
