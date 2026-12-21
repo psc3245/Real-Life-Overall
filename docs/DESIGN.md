@@ -242,10 +242,13 @@ Ratings are self-reported, so verification scales with the stakes, meaning how m
 
 **Open:** `PACE_BUDGET`'s value (no pace check until the first real season's data is in); tuning `CLIMB_CURVE` against real recap deltas.
 
-### 4.9 Age (decided 2026-11-12)
-- **The app is for adults.** Sign-up says so, and every player gives a **date of birth** (`users.birth_date`) at sign-up; existing players are asked on their next visit, and sharing waits until they answer. All we know is what players tell us, so the date is taken at their word.
-- **Ratings are age-relative:** prompts get the player's age band (18-24, 25-34, 35-44, 45-54, 55-64, 65+) and the rubric judges against adults of that age. League groups don't split by age yet; the admin page shows each group's medians by band, and a group splits once every band has 30 players on its own.
-- **Under 18, nothing is shared.** Visibility is locked to `private` (friends and public can't be picked), no leaderboard opt-in, no public card or profile; the player still counts toward league calibration. **At 18 the card can go public**, still opt-in like everyone else. What else minors can do is open (§13).
+### 4.9 Age (decided 2026-11-12, built 2026-12-21)
+- **Every player gives a date of birth** (`users.birth_date`) as the first onboarding step (§5.10). Players from before it existed are asked on their next visit (`BirthDatePrompt`, web and iOS, once per visit until they answer), and sharing waits until they do. All we know is what players tell us, so the date is taken at their word. It's never sent to anyone else or to the model; `GET /me` carries only `ageStatus` (`unknown`, `minor`, `adult`).
+- **Only age changes the scale.** Prompts that set or move ratings get the player's age band (13-17, 18-24, 25-34, 35-44, 45-54, 55-64, 65+; `renderAge`) and the rubric judges against adults of that age, or people their age under 18. With no date they compare with a typical adult. **The Combine's fixed answer scores are the same at every age.** League groups don't split by age yet; the admin page shows each group's medians by band, and a group splits once every band has 30 players on its own.
+- **Under 13 can't play.** The date is refused and not stored. Someone can enter another date after being refused; there's no lockout or verification (§13).
+- **13 to 17, nothing is shared.** Saving the date sets visibility to `private`, turns the leaderboard opt-in off and removes existing friendships and requests (the form says so and asks for a second click). Friends and leaderboards are locked (`ADULT_FEATURES`, lock reason `age`) and refused by the API, and friend requests to a minor get a 404. The player still counts toward league calibration.
+- **Changing it:** adults can correct their date in Settings. Someone stored as under 18 can't, so nobody edits their way out of the limits. **At 18 the card can go public**, still opt-in like everyone else.
+- **Enforcement** is in the queries, not only the forms: `sharedVisibilitySql` and `isAdultSql` treat anyone who isn't a known adult as private on cards, friends lists and boards, whatever they picked. An adult's earlier choice comes back once they answer.
 
 ---
 
@@ -258,8 +261,12 @@ All LLM work lives behind one internal module, `apps/api/src/llm/`, with a **pro
 - uses a **cheap model by default**. Which model each purpose uses is config, not code.
 - uses a **neutral tone** for every user-facing text.
 
-### 5.1 Onboarding: discover, draft, scout, clarify, rate
-0. **Discover** (added 2026-10-22). A short chat (one question at a time, up to 8) about the user's goals, what matters in their life, what they want to improve, and their routines. After at least 2 answers the user can ask the scout to **draft a template**: categories (3-7), attributes (2-5 each, sub-attributes only where warranted) and weights, preferring starter templates where they fit, plus a rationale and a priorities summary that feeds every later step. "Skip, I'll build it myself" goes straight to the manual builder.
+### 5.1 Onboarding: profile, goals, discover, build, scout, rate
+The stages are `profile` → `goals` → `discovery` (Premium) → `tree` → `weights` → `questionnaire` → `followup` → `rating` → `complete`.
+- **Profile and goals** (added 2026-12-21, §5.10). A date of birth and optional background, then a form for life areas and goals. Goals can be skipped; the date of birth can't.
+- **Free accounts** skip the chat: the areas they picked become a starter tree (`starterTree`), each category starting at weight 5, +2 per long-term goal and +1 per short-term goal in it, up to 10.
+
+0. **Discover** (Premium, added 2026-10-22). A short chat (one question at a time, up to 8) that starts from the goals form: why those goals matter, what they take, and the player's routines. After at least 2 answers the user can ask the scout to **draft a template**: categories (3-7), attributes (2-5 each, sub-attributes only where warranted) and weights, preferring starter templates where they fit, plus a rationale and a priorities summary that feeds every later step. The draft also returns the long- and short-term goals as the chat left them. "Skip, I'll build it myself" goes to the builder with the starter tree from the form.
 1. **Build the tree.** The user edits the drafted tree (or builds one from templates and custom categories): rename, add sub-attributes (≤ depth 3), describe nodes, remove anything. Optionally the LLM suggests missing attributes for a category.
 2. **Weights.** Prefilled from the template; the user adjusts them (or asks the LLM to re-propose from typed priorities).
 3. **Generate the questionnaire.** The LLM returns a structured form, a set of question objects tied to leaf nodes:
@@ -279,7 +286,7 @@ All LLM work lives behind one internal module, `apps/api/src/llm/`, with a **pro
 - **Questions** (`packages/shared/src/combine.ts`): two hand-written, behavior-anchored `single_choice` questions for every template attribute, each option carrying a fixed score on the calibration rubric below; custom attributes get three generic ones ("days you worked on it in the last two weeks", "compared with a typical adult", a half-weight trend question). Ids are `c1…cN`; a leaf's questions line up with its bank entries by order.
 - **Scoring:** a leaf's rating is the weighted mean of its answers (60 with none), confidence `medium` for template attributes and `low` for custom ones, and the rationale lists the answers. No follow-up chat: submitting goes straight to rating.
 - **Decay** comes from per-category defaults (e.g. Fitness: 3 grace days, 0.25/day; Finance: 14 days, 0.05/day), floored 15 below the start; weekly reviews revise them like the scout's. **Archetype** is rule-based: the top category's noun with the runner-up's modifier ("Cerebral Athlete"), "Two-Way" when they're within 2 points, "Balanced All-Rounder" when three or more are within 4.
-- The scout's AI steps (discovery, the drafted template, attribute and weight suggestions, its questionnaire, follow-up and ratings) are Premium (§8.9). Free accounts start at "Build your roster" instead of the discovery chat.
+- The scout's AI steps (discovery, the drafted template, attribute and weight suggestions, its questionnaire, follow-up and ratings) are Premium (§8.9). Free accounts go from the goals form to a starter tree instead of the discovery chat.
 - **New attributes later** (season setup, accepted tree proposals) are rated by the model for Premium; for Free they start at their parent's current rating (60 without one), with Combine decay.
 
 **Calibration guidance for the prompt.** The prompt must define what the numbers mean, or ratings will cluster at 70–85. The rubric is in §4.8: 25 is the floor, 60 a typical adult of the player's age, 70 clearly above average, 85 the top ~5%, 90 the top ~1% by real-world standards, 95+ elite or professional. Store this rubric as a versioned prompt asset and test it with evals.
@@ -349,10 +356,10 @@ Later (Phase 4, when leaderboards exist): evidence-backed inputs (photos, integr
 
 ### 5.8 The Scouting Report (added 2026-10-26)
 A structured picture of what the player wants out of life, stored as `users.scouting_report` (jsonb, read through `parseScoutingReport`, which drops anything malformed):
-- **aspirations** (up to 6): what they want out of life, in their words;
+- **aspirations** (up to 6): long-term goals, in their words (shown as "Long-term goals");
 - **priorities** (up to 10): life areas with importance 1-5, each mapped to the rating node that measures it (by **lineage**, so it survives seasons) or to nothing ("Not in your tree", the main signal for adding a category);
-- **focuses** (up to 5) and **constraints** (up to 5: schedule, injuries, caregiving).
-The weekly review rewrites it each week alongside the profile summary. When the player edited it last (`updatedBy: "user"`), the review keeps their entries and only adds. It feeds weight shifts and tree proposals (§4.5) and the coach chat (§5.9), which can add lines to it.
+- **focuses** (up to 5): goals for the next six months (shown that way), and **constraints** (up to 5: schedule, injuries, caregiving).
+Onboarding fills it first (added 2026-12-21): the goals form and the chat write aspirations and focuses, and finishing onboarding maps priorities from the tree's categories. The weekly review rewrites it each week alongside the profile summary. When the player edited it last (`updatedBy: "user"`), the review keeps their entries and only adds. It feeds weight shifts and tree proposals (§4.5) and the coach chat (§5.9), which can add lines to it.
 
 
 ### 5.9 The coach chat (added 2026-10-26)
@@ -365,6 +372,19 @@ The weekly review rewrites it each week alongside the profile summary. When the 
 - **Boundaries** in the prompt: not a doctor, therapist, dietitian or financial advisor; never judges body weight; for crisis or risk of harm it responds with care, points to people they trust, emergency services or a crisis line, and makes no suggestions.
 - The `coach` configuration switch hides the page, nav link and Today card.
 - **iOS** (2026-11-13) has all of it: threads ("Chats" in the header switches or deletes them, the compose button starts one), receipts with Undo, and draft cards whose *Review and tweak* opens the app's own editors (habit, goal, template, and a workout-draft screen with day, minutes and sets) prefilled, saving through the coach. End my day and Update recap open the coach on that day's postgame (`/coach?postgame=<date>`), and a recapped day has a Postgame button.
+
+### 5.10 Player profile and life goals (added 2026-12-21)
+**Profile** (`packages/shared/src/schemas/player.ts`, `services/player-service.ts`): date of birth (required, §4.9) plus optional background: work or school status, job or field of study, education, country, and state or region (`users.background` jsonb, read through `parseBackground`). `GET` and `PATCH /me/profile` serve only the player's own; onboarding saves through `PUT /onboarding/profile`; Settings has an "About you" section on both clients.
+
+**Background never changes a rating.** It helps the scout ask relevant questions and read answers in context (a night-shift nurse's sleep, a student's income). A job title, degree or place never raises or lowers one (`BACKGROUND_RULES`), so ratings stay comparable between players. The questionnaire, discovery chat, tree draft, weights, follow-up, starting ratings, new attributes, weekly review and coach see it; the daily recap gets only the age band. Background goes to the model provider with those calls; the date of birth never does.
+
+**Life goals** (`schemas/life-goals.ts`): `PUT /onboarding/goals` takes up to 7 life areas (starter categories or the player's own) and up to 3 goals of each kind, each optionally tied to an area:
+- **Long term** (where they want life to go) mostly decides which categories exist and what they weigh.
+- **Short term** (the next six months) mostly raises the attributes those goals depend on.
+
+Both count, from onboarding through weekly weight shifts. **Having a goal earns nothing; progress toward it does:** daily recaps see both lists and treat real progress as evidence for the attributes it builds (`LIFE_GOALS`). Afterwards they live in the Scouting Report (§5.8), where players from before this can add theirs.
+
+These differ from **goals with a deadline** (§7.4), which count toward a number, and **goal ratings**, which are targets for an attribute.
 
 ---
 
@@ -426,7 +446,7 @@ The weekly review rewrites it each week alongside the profile summary. When the 
 
 ### 7.4 Goals with a deadline (added 2026-10-25)
 - A **goal** is a target total to reach by a deadline: "Run 100 miles before New Year's", "Gym 3 times this week". Called **objectives** in code and tables so they don't clash with goal *ratings* (Potential, the `goals` table).
-- **Short vs long term** is derived from the window: up to 31 days is short term (`SHORT_TERM_MAX_DAYS`), longer is long term. Windows can span up to 3 years.
+- **Short vs long term** is derived from the window: up to six months is short term (`SHORT_TERM_MAX_DAYS`, 184 days; it was 31 until 2026-12-21), longer is long term. Windows can span up to 3 years.
 - **Progress sources:** `manual` (the day log has a field per running goal; each day stores what it added) or `habit` (the goal counts a habit's entries inside its window: amounts for counts and time, otherwise done days; groups can't be counted, their sub-habits can).
 - **Status** is computed, never stored: upcoming, active, completed (the day the running total reached the target is kept) or missed. **Pace** compares the total with an even pace through the days already behind (today is still in play), shown as a tick on the progress bar.
 - Goals link to attributes like habits (by lineage). Daily recaps see every goal running that day, its total, what the day added, and whether the target was reached that day; a manual goal entry alone counts as logging the day.
@@ -662,7 +682,7 @@ Four types, stored as `users.role` (the enum gained `premium` and `dev`; `user` 
 
 - **Enforcement** is on the server. `requirePremium` guards `/coach/*` and `/habits/suggest-links` (403 with `code: "premium_required"`); `PUT /onboarding/mode` and `/seasons/setup/mode` refuse `rating` for Free. The LLM client also refuses premium purposes (`PREMIUM_PURPOSES` in `llm/models.ts`) for Free accounts with `LlmPremiumError`, an `LlmError`, so AI-optional flows (report write-ups) degrade instead of failing. The hourly job runs unguarded, so recaps and reviews always run.
 - **Seasons:** a Free account's season in setup switches to Growth, and rollover turns a lapsed Premium player's Rating season into Growth (goals don't carry over then, since they're in the old mode's units).
-- **Features:** `PREMIUM_FEATURES` (the coach) and `BETA_FEATURES` (features still in testing, empty for now; only dev and admin see them) in `packages/shared`. `GET /me` returns `locked` (feature → `premium` or `beta`) and switches locked features off in `preferences.features`, so nav links and Today widgets hide on both clients without extra code. Feature gates show a Premium lock (or a not-found page for beta), and Personalize shows locked toggles disabled with a Premium badge. To ship a beta feature, move it out of `BETA_FEATURES`.
+- **Features:** `PREMIUM_FEATURES` (the coach) and `BETA_FEATURES` (features still in testing, empty for now; only dev and admin see them) in `packages/shared`. `GET /me` returns `locked` (feature → `premium`, `beta` or `age`, §4.9) and switches locked features off in `preferences.features`, so nav links and Today widgets hide on both clients without extra code. Feature gates show a Premium lock (or a not-found page for beta), and Personalize shows locked toggles disabled with a Premium badge. To ship a beta feature, move it out of `BETA_FEATURES`.
 - **Bug reports:** dev and admin accounts get "Report a bug" (web account menu, iOS You tab), which sends the message with the page, platform, app version and device to `bug_reports` (30 per day). `/admin` lists them, open first, with resolve and reopen.
 - **Showing it:** `users.premium_since` (set when an account leaves Free, kept between paid types, cleared on Free) drives "3 weeks Premium". Settings opens with an Account type card (type, tenure, what Premium includes, Upgrade for Free); on the web the header avatar gets a ★ and the premium color (the 90+ tier purple) and the account menu shows the type; on iOS the card tops the You tab and Settings. `/upgrade` (both clients) shows Free, Premium and Dev side by side. Locked screens link to it.
 - **Self-serve plans** (decided 2026-11-12): while `SELF_UPGRADES` is on (the default), `/upgrade` has a free switch to each other plan: `PUT /me/role` with `user`, `premium` or `dev` (`SELF_SERVE_ROLES`), which sets the role and Premium clock like an admin change. Switching to Free asks first. Admin accounts can't use it (they'd lose `/admin`), and admin is never self-serve. `GET /me` returns `selfUpgrade`; with `SELF_UPGRADES=false` the endpoint answers 403 and the page goes back to "ask the team". A checkout later replaces the Premium and Dev buttons; Free stays the sign-up default either way.
@@ -678,13 +698,13 @@ Drizzle schema in `apps/api/src/db/schema.ts`. All tables have `id uuid pk`, `cr
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `users` | `email`, `username`, `display_name`, `timezone` (IANA), `week_start`, `auth_subject` (links the Better Auth identity), `profile_summary` | **Never return the full row from the API** (see §11) |
+| `users` | `email`, `username`, `display_name`, `timezone` (IANA), `week_start`, `auth_subject` (links the Better Auth identity), `profile_summary`, `birth_date`, `background` jsonb (§5.10), `scouting_report` jsonb (§5.8) | **Never return the full row from the API** (see §11) |
 | `seasons` | `user_id`, `label` (e.g. `2026-Q4`), `starts_on`, `ends_on`, `status` (`setup`/`active`/`archived`), `mode` (`rating`/`growth`, §4.6), `archetype`, `final_snapshot` jsonb, `setup_ends_on` | Archived seasons keep their tree and ledger (the History page replays them) |
 | `rating_nodes` | `season_id`, `user_id`, `parent_id` (null for Overall), `name`, `description`, `depth` (0–3), `weight`, `sort_order`, `template_key` (nullable), `lineage_id` | `lineage_id` links "the same" node across seasons for long-term charts |
 | `rating_events` | `node_id` (leaf), `season_id`, `delta` numeric(6,2), `source` (`onboarding`/`daily_recap`/`weekly_review`/`decay`/`recalibration`/`ratings_update`), `recap_id` (nullable), `reason`, `evidence` (jsonb), `voided_at` (nullable) | Append-only ledger; re-runs set `voided_at` |
 | `decay_rules` | `node_id`, `grace_days`, `per_day`, `floor`, `notes`, `version`, `active`, `authored_by` (`llm`/`user`) | |
 | `pauses` | `user_id`, `starts_on`, `ends_on`, `reason` | Vacation / illness |
-| `onboarding_sessions` | `user_id`, `season_id`, `stage`, `method` (`scout`/`combine`), `questionnaire` jsonb, `answers` jsonb, `chat` jsonb, `result` jsonb | Resumable |
+| `onboarding_sessions` | `user_id`, `season_id`, `stage`, `goals` jsonb (§5.10), `method` (`scout`/`combine`), `questionnaire` jsonb, `answers` jsonb, `chat` jsonb, `result` jsonb | Resumable |
 | `day_logs` | `user_id`, `local_date`, `journal` text, `prompts` jsonb (guided questions and answers, the scout's and the player's own), `status` (`open`/`recapped`/`stale`) | Unique `(user_id, local_date)` |
 | `habits` | `user_id`, `name`, `type` (8 types + `group`), `config` jsonb (target, slider min/max, group rule…), `days` (weekdays), `starts_on`, `sort_order`, `parent_id`, `archived_at` | Ported from Habit Tracker, with the type-specific columns folded into `config`. **Groups** (`type = group`) hold sub-habits (`parent_id`): done by a rule (all / any / at least N), no entries of their own, sub-habits share the group's schedule and carry the links. One level for now; the parent link leaves room for richer habits later. |
 | `habit_links` | `habit_id`, `node_lineage_id` | Confirmed links only (suggestions live in the editor); by lineage so links survive seasons |
@@ -879,4 +899,4 @@ Drizzle schema in `apps/api/src/db/schema.ts`. All tables have `id uuid pk`, `cr
 13. ~~**Global leaderboard comparability**~~ Decided: boards are Overall plus template categories only (§7.3). Overall still mixes different trees; revisit if it feels unfair.
 14. **Data export and account deletion** (should be in place before launch).
 15. **Content safety:** journals may contain sensitive topics (mental health, etc.). Define how the LLM responds to distressing content, what data goes to providers, and the provider data-retention settings.
-16. **Minors:** what can players under 18 do beyond a private account (friends, boards), and is there a minimum age (13, for COPPA and the app stores)? Check the law before launch.
+16. **Minors:** built as 13 minimum, with a private account and no friends or boards until 18 (§4.9). Still open: whether a self-reported date is enough, and what the law asks for (COPPA, GDPR consent ages, app-store rules). **Check before launch.**

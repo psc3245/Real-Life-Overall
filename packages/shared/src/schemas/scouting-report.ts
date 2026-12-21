@@ -34,8 +34,10 @@ export interface ScoutingPriority {
 
 /** What `users.scouting_report` stores. */
 export interface ScoutingReport {
+  /** Long-term life goals (DESIGN.md §5.10). */
   aspirations: string[];
   priorities: ScoutingPriority[];
+  /** Short-term goals: the next six months. */
   focuses: string[];
   constraints: string[];
   updatedAt: string | null;
@@ -129,7 +131,7 @@ export type ScoutingReportBody = z.infer<typeof scoutingReportBodySchema>;
 export const scoutingReportOutputSchema = z.object({
   aspirations: z
     .array(z.string())
-    .describe(`Up to ${MAX_ASPIRATIONS} things they want out of life, in their terms`),
+    .describe(`Up to ${MAX_ASPIRATIONS} long-term life goals, in their terms`),
   priorities: z
     .array(
       z.object({
@@ -145,7 +147,7 @@ export const scoutingReportOutputSchema = z.object({
     .describe(`Up to ${MAX_PRIORITIES} life areas, most important first`),
   focuses: z
     .array(z.string())
-    .describe(`Up to ${MAX_REPORT_FOCUSES} things they're working on now`),
+    .describe(`Up to ${MAX_REPORT_FOCUSES} goals for the next six months`),
   constraints: z
     .array(z.string())
     .describe(`Up to ${MAX_CONSTRAINTS} limits: schedule, injuries, money, caregiving`),

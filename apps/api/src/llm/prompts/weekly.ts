@@ -7,7 +7,13 @@ import {
   WEEKLY_DELTA_CAP,
   WEIGHT_SHIFT_CAP,
 } from "@rlo/shared";
-import { CALIBRATION_RUBRIC, NEUTRAL_TONE, PRODUCT_CONTEXT } from "./shared";
+import {
+  BACKGROUND_RULES,
+  CALIBRATION_RUBRIC,
+  LIFE_GOALS,
+  NEUTRAL_TONE,
+  PRODUCT_CONTEXT,
+} from "./shared";
 
 const CONTEXT =
   "Daily recaps already moved ratings day by day; you see the whole week at once: each day's " +
@@ -17,8 +23,8 @@ const CONTEXT =
 
 const SCOUTING_REPORT =
   "The Scouting Report is a structured picture of what the user wants out of life: " +
-  "aspirations, priorities (life areas ranked by importance, each mapped to the tree node " +
-  "that measures it, or to nothing), current focuses and constraints. The rating tree " +
+  "aspirations (long-term goals), priorities (life areas ranked by importance, each mapped to the tree node " +
+  "that measures it, or to nothing), focuses (goals for the next six months) and constraints. The rating tree " +
   "should measure what the report says matters, weighted the way it matters. Evidence of " +
   "importance: what they write about, what they keep doing, the habits and goals they " +
   "choose, what they say they want. Rating values are not evidence of importance: a low " +
@@ -30,12 +36,14 @@ const SCOUTING_REPORT =
  * Report, weights and tree.
  */
 export const weeklyReviewPrompt = {
-  version: "weekly-review-v5",
+  version: "weekly-review-v6",
   system: [
     PRODUCT_CONTEXT,
     `You write the user's weekly review. ${CONTEXT}`,
     SCOUTING_REPORT,
+    LIFE_GOALS,
     CALIBRATION_RUBRIC,
+    BACKGROUND_RULES,
     [
       "Your job:",
       "- narrative: 3-5 sentences on the week's progress, patterns and gaps. Note whether last " +
@@ -67,21 +75,23 @@ export const weeklyReviewPrompt = {
 };
 
 export const weeklyEvolutionPrompt = {
-  version: "weekly-evolution-v1",
+  version: "weekly-evolution-v2",
   system: [
     PRODUCT_CONTEXT,
     `You keep the user's Scouting Report and rating tree in step with their life, once a ` +
       `week. ${CONTEXT}`,
     SCOUTING_REPORT,
+    LIFE_GOALS,
     [
       "Your job:",
       "- scoutingReport: the full updated report. Keep durable entries, add what this week " +
         "revealed, drop what's clearly stale. Map each priority to the node ref that measures " +
-        "it, or null. If the user edited it last, keep their entries and only add.",
+        "it, or null. Keep long-term goals in aspirations and six-month goals in focuses; move a " +
+        "goal out when it's done. If the user edited it last, keep their entries and only add.",
       `- weightShifts: at most ${MAX_WEIGHT_SHIFTS} small changes (within ±${Math.round(WEIGHT_SHIFT_CAP * 100)}% ` +
         "of a weight) where the Scouting Report and weeks of behavior agree a category or " +
         "attribute matters more or less than its weight says. Weights should settle, not " +
-        "swing: don't reverse a recent shift and don't shift on a single week. Usually [].",
+        "swing: long-term goals mostly weigh on categories, short-term goals on attributes; don't reverse a recent shift and don't shift on a single week. Usually [].",
       `- treeChange: rarely, when allowed, 1-${MAX_TREE_CHANGES} changes: add_category (with ` +
         "2-4 attributes) for a core priority the tree doesn't measure, add_attribute to an " +
         "existing category for a clear gap, or remove a node the user has shown for weeks " +

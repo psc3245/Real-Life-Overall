@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { SeasonMode } from "../rating/growth";
+import type { AgeStatus } from "./player";
 import type { Feature } from "./preferences";
 
 /**
@@ -72,13 +73,20 @@ export const PREMIUM_FEATURES: readonly Feature[] = ["coach"];
 /** Features still in testing: only dev and admin accounts see them. Move them out to ship. */
 export const BETA_FEATURES: readonly Feature[] = [];
 
-export type FeatureLock = "premium" | "beta";
+/** Features that share with other players: 18 and over (DESIGN.md §4.9). */
+export const ADULT_FEATURES: readonly Feature[] = ["friends", "leaderboards"];
+
+export type FeatureLock = "premium" | "beta" | "age";
 
 /** Why each feature is unavailable to this account; features it can use are absent. */
-export function lockedFeatures(role: UserRole): Partial<Record<Feature, FeatureLock>> {
+export function lockedFeatures(
+  role: UserRole,
+  age: AgeStatus = "adult",
+): Partial<Record<Feature, FeatureLock>> {
   const locked: Partial<Record<Feature, FeatureLock>> = {};
   if (!isTesterRole(role)) for (const f of BETA_FEATURES) locked[f] = "beta";
   if (!isPremiumRole(role)) for (const f of PREMIUM_FEATURES) locked[f] ??= "premium";
+  if (age === "minor") for (const f of ADULT_FEATURES) locked[f] ??= "age";
   return locked;
 }
 

@@ -1,3 +1,4 @@
+import { useMe } from "../../api/hooks";
 import { BADGE_TIER_LABELS, PROFILE_VISIBILITIES, type ProfileVisibility } from "@rlo/shared";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
@@ -119,6 +120,7 @@ function SelfActions({
   visibility: ProfileVisibility;
 }) {
   const update = useUpdateProfile();
+  const adult = useMe().data?.ageStatus === "adult";
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try {
@@ -130,28 +132,30 @@ function SelfActions({
   };
   return (
     <>
-      <Menu
-        align="end"
-        label={`Who can see your card: ${VISIBILITY_INFO[visibility].label}`}
-        triggerClassName="rounded-lg border border-court-700 px-3 py-2 text-sm text-court-300 hover:border-court-500"
-        trigger={
-          <>
-            <span className="text-court-500">Visible to</span>
-            <span className="text-court-100">{VISIBILITY_INFO[visibility].label}</span>
-          </>
-        }
-      >
-        <MenuLabel>Who can see your card</MenuLabel>
-        {PROFILE_VISIBILITIES.map((v) => (
-          <MenuButton key={v} onSelect={() => update.mutate({ profileVisibility: v })}>
-            <span className="w-4 text-neon">{v === visibility ? "✓" : ""}</span>
-            <span className="min-w-0 flex-1">
-              <span className="block">{VISIBILITY_INFO[v].label}</span>
-              <span className="block text-xs text-court-500">{VISIBILITY_INFO[v].detail}</span>
-            </span>
-          </MenuButton>
-        ))}
-      </Menu>
+      {adult && (
+        <Menu
+          align="end"
+          label={`Who can see your card: ${VISIBILITY_INFO[visibility].label}`}
+          triggerClassName="rounded-lg border border-court-700 px-3 py-2 text-sm text-court-300 hover:border-court-500"
+          trigger={
+            <>
+              <span className="text-court-500">Visible to</span>
+              <span className="text-court-100">{VISIBILITY_INFO[visibility].label}</span>
+            </>
+          }
+        >
+          <MenuLabel>Who can see your card</MenuLabel>
+          {PROFILE_VISIBILITIES.map((v) => (
+            <MenuButton key={v} onSelect={() => update.mutate({ profileVisibility: v })}>
+              <span className="w-4 text-neon">{v === visibility ? "✓" : ""}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block">{VISIBILITY_INFO[v].label}</span>
+                <span className="block text-xs text-court-500">{VISIBILITY_INFO[v].detail}</span>
+              </span>
+            </MenuButton>
+          ))}
+        </Menu>
+      )}
       <Menu
         align="end"
         triggerClassName="rounded-lg border border-court-500 px-3 py-2 text-sm text-court-100 hover:border-neon hover:text-neon"

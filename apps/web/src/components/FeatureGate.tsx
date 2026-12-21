@@ -22,6 +22,11 @@ export function FeatureGate({ feature, children }: { feature: Feature; children:
   if (locked[feature] === "premium") {
     return <PremiumLocked title={`${info.label} is Premium`}>{info.detail}</PremiumLocked>;
   }
+  if (locked[feature] === "age") {
+    return (
+      <p className="pt-16 text-center text-court-300">{info.label} is for players 18 and over.</p>
+    );
+  }
   if (prefs.features[feature]) return children;
   return (
     <div className="mx-auto max-w-md space-y-4 pt-16 text-center">

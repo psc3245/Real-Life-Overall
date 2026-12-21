@@ -60,6 +60,7 @@ import * as userRepo from "../repos/user-repo";
 import { createHabit, loadLeafContext } from "./habit-service";
 import { awardBadges, badgesByRecap } from "./badge-service";
 import { datedEvents, type DatedEvent } from "./event-dates";
+import { playerContext } from "./player-service";
 import { ensureCurrentSeason } from "./season-service";
 import { renderMemories, searchMemories } from "./memory-service";
 import { GAME_PLANS_HEADING, gamePlansOn, renderGamePlans } from "./game-plan-service";
@@ -521,6 +522,7 @@ export async function runWeeklyReview(
   const plans = await gamePlansOn(db, userId, week.end);
   // Both calls read the same facts; renderWeek hits the database, so it runs once.
   const prompt = [
+    await playerContext(db, userId),
     `What you know about the user:\n${profile || "(nothing yet)"}`,
     "Current ratings (Overall is the implicit root):",
     renderTree(toPromptNodes(ctx.nodes, refById, nodeValues), true),

@@ -59,6 +59,7 @@ import * as userRepo from "../repos/user-repo";
 import { coachTools, refsForDay, renderDayLog, renderExercises, STATS_NOTE } from "./coach-tools";
 import { getDay, saveEntry, saveObjective } from "./day-service";
 import { renderScoutingReport } from "./evolution-service";
+import { playerContext } from "./player-service";
 import { archiveHabit, createHabit, loadLeafContext, type LeafContext } from "./habit-service";
 import { archiveObjective, createObjective, listObjectives } from "./objective-service";
 import { currentFocus } from "./weekly-service";
@@ -289,6 +290,7 @@ async function buildContext(db: Database, userId: string, date?: string) {
 
   const context = [
     `Today is ${WEEKDAY_NAMES[dayOfWeek(today)]}, ${today}. The user's name is ${user.displayName}.`,
+    await playerContext(db, userId),
     `What you know about the user:\n${profile || "(nothing yet)"}`,
     ctx
       ? `Scouting Report:\n${renderScoutingReport(report, ctx, refs.refById)}`

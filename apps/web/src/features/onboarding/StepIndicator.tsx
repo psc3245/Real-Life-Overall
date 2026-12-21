@@ -1,5 +1,7 @@
 import { useTalk } from "../../lib/talk";
 export const ONBOARDING_STEPS = [
+  { key: "profile", label: "You" },
+  { key: "goals", label: "Goals" },
   { key: "discover", label: "Discover" },
   { key: "tree", label: "Build" },
   { key: "weights", label: "Weights" },
@@ -10,10 +12,13 @@ export type StepKey = (typeof ONBOARDING_STEPS)[number]["key"];
 
 export function StepIndicator({
   current,
+  steps,
   reachable,
   onSelect,
 }: {
   current: StepKey;
+  /** The steps this player goes through. */
+  steps: StepKey[];
   /** Steps the user may jump back to. */
   reachable: StepKey[];
   onSelect: (step: StepKey) => void;
@@ -21,7 +26,7 @@ export function StepIndicator({
   const talk = useTalk();
   return (
     <ol className="flex flex-wrap gap-2" aria-label="Onboarding steps">
-      {ONBOARDING_STEPS.map((step, i) => {
+      {ONBOARDING_STEPS.filter((s) => steps.includes(s.key)).map((step, i) => {
         const active = step.key === current;
         const canGo = reachable.includes(step.key) && !active;
         return (
