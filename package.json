@@ -14,6 +14,8 @@
     "dev:web": "npm run dev -w @rlo/web",
     "dev:mobile": "npm run dev -w @rlo/mobile",
     "ios": "npm run ios -w @rlo/mobile",
+    "phone": "bash scripts/phone.sh",
+    "db:reset:dev": "npm run db:reset:dev -w @rlo/api --",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "lint": "eslint .",
