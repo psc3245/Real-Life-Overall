@@ -8,6 +8,7 @@ import {
 import { useState } from "react";
 import { useSaveWeights, useSuggestWeights } from "../../api/onboarding";
 import { Button } from "../../components/Button";
+import { CapSetup } from "../salary-cap/CapSetup";
 import { ErrorNote } from "./ErrorNote";
 import { useAccount } from "../../api/account";
 
@@ -92,6 +93,8 @@ export function WeightsStep({
           onChange={setWeight}
         />
       ))}
+
+      <CapSetup />
 
       <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center justify-end gap-3 border-t border-court-800 bg-court-950/90 px-4 py-4 backdrop-blur">
         <div className="mr-auto">

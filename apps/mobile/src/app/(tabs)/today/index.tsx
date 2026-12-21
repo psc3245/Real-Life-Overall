@@ -27,7 +27,9 @@ import { useDay, useHabitBuckets } from "@/api/days";
 import { useMe } from "@/api/hooks";
 import { useChartViews, useMetricSeries } from "@/api/metrics";
 import { usePreferences } from "@/api/preferences";
+import { salaryCapKey } from "@/api/salaryCap";
 import { useSouls } from "@/api/souls";
+import { useQueryClient } from "@tanstack/react-query";
 import { MetricChart } from "@/components/charts/MetricChart";
 import { Starters } from "@/components/CoachStarters";
 import {
@@ -44,6 +46,7 @@ import { useActivity, useRatings } from "@/api/ratings";
 import { DayPicker } from "@/components/DayPicker";
 import { ChangeDelta, Delta, OverallMove } from "@/components/Delta";
 import { FocusCard } from "@/components/FocusCard";
+import { CapCard } from "@/components/salary-cap/CapCard";
 import { OvrBadge } from "@/components/ratings";
 import {
   Body,
@@ -85,7 +88,13 @@ export default function TodayScreen() {
       router.push("/log");
     }
   }, [open]);
-  const refresh = () => Promise.all([day.refetch(), ratings.refetch()]);
+  const queryClient = useQueryClient();
+  const refresh = () =>
+    Promise.all([
+      day.refetch(),
+      ratings.refetch(),
+      queryClient.invalidateQueries({ queryKey: salaryCapKey }),
+    ]);
 
   if (ratings.data === null) return <NeedsRating />;
   if (day.isPending) return <Loading title={talk.nav.today} />;
@@ -102,6 +111,7 @@ export default function TodayScreen() {
   const widgets: Record<TodayWidget, ReactNode> = {
     missed: <MissedRecaps today={d.today} />,
     habits: <HabitsCard day={d} hideDone={t.hideDoneHabits} />,
+    salaryCap: <CapCard />,
     rating: ratings.data && <RatingCard nodes={ratings.data.nodes} movers={t.moversShown} />,
     goals: <GoalsCard day={d} limit={t.goalsShown} />,
     journal: <JournalCard day={d} />,

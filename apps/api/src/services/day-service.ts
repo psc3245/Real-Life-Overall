@@ -14,6 +14,7 @@ import {
 import type { Database } from "../db/client";
 import { badRequest, conflict, notFound } from "../errors";
 import * as dayRepo from "../repos/day-repo";
+import * as capRepo from "../repos/salary-cap-repo";
 import * as habitRepo from "../repos/habit-repo";
 import * as eventRepo from "../repos/rating-event-repo";
 import * as recapRepo from "../repos/recap-repo";
@@ -52,16 +53,18 @@ export async function requireEditable(db: Database, userId: string, date: string
  */
 export async function getDay(db: Database, userId: string, date?: string): Promise<DayDto> {
   const { day, today, user } = await resolveDate(db, userId, date);
-  const [log, rows, ctx, recap, objectives, workouts, body, ownPrompts] = await Promise.all([
-    dayRepo.find(db, userId, day),
-    habitRepo.findAllByUser(db, userId),
-    loadLeafContext(db, userId),
-    recapRepo.findActiveDaily(db, userId, day),
-    objectivesForDay(db, userId, day),
-    workoutsForDay(db, userId, day, user.unitSystem),
-    bodyForDay(db, user, day),
-    scheduledPrompts(db, userId, day, user.timezone),
-  ]);
+  const [log, rows, ctx, recap, objectives, workouts, body, ownPrompts, capEntries] =
+    await Promise.all([
+      dayRepo.find(db, userId, day),
+      habitRepo.findAllByUser(db, userId),
+      loadLeafContext(db, userId),
+      recapRepo.findActiveDaily(db, userId, day),
+      objectivesForDay(db, userId, day),
+      workoutsForDay(db, userId, day, user.unitSystem),
+      bodyForDay(db, user, day),
+      scheduledPrompts(db, userId, day, user.timezone),
+      capRepo.findEntriesBetween(db, userId, day, day),
+    ]);
   const recapDto =
     recap && ctx
       ? toRecapDto(
@@ -129,6 +132,7 @@ export async function getDay(db: Database, userId: string, date?: string): Promi
     units: user.unitSystem,
     prompts: mergeDayPrompts((log?.prompts ?? []) as GuidedPromptDto[], ownPrompts),
     recap: recapDto,
+    capLogged: capEntries.length > 0,
   };
 }
 

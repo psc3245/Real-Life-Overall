@@ -57,6 +57,10 @@ export interface TalkTerms {
   };
   /** An emphasis for a stretch of time, with no numbers (DESIGN.md §7.16). */
   gamePlan: string;
+  /** The weekly budget for bad habits, what one costs, and being well over (DESIGN.md §7.17). */
+  salaryCap: string;
+  capHit: string;
+  luxuryTax: string;
   playerCard: string;
   profileHeading: string;
   archetype: string;
@@ -119,6 +123,9 @@ export const TALK: Record<SportsTalk, TalkTerms> = {
       boss: "Goal",
     },
     gamePlan: "Focus",
+    salaryCap: "Weekly budget",
+    capHit: "Cost",
+    luxuryTax: "Well over budget",
     playerCard: "Summary card",
     profileHeading: "Profile",
     archetype: "Profile type",
@@ -174,6 +181,9 @@ export const TALK: Record<SportsTalk, TalkTerms> = {
       boss: "Boss",
     },
     gamePlan: "Game Plan",
+    salaryCap: "Salary Cap",
+    capHit: "Cap hit",
+    luxuryTax: "Luxury tax",
     playerCard: "Player card",
     profileHeading: "Player profile",
     archetype: "Archetype",
@@ -229,6 +239,9 @@ export const TALK: Record<SportsTalk, TalkTerms> = {
       boss: "Boss",
     },
     gamePlan: "Game Plan",
+    salaryCap: "Salary Cap",
+    capHit: "Cap hit",
+    luxuryTax: "Luxury tax",
     playerCard: "Player card",
     profileHeading: "Player profile",
     archetype: "Build",
@@ -291,6 +304,9 @@ export const SOULS_TALK: TalkTerms = {
     boss: "Boss",
   },
   gamePlan: "Path",
+  salaryCap: "Equip Load",
+  capHit: "Weight",
+  luxuryTax: "Overburdened",
   playerCard: "Status",
   profileHeading: "Status",
   archetype: "Class",

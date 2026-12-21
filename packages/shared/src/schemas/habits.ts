@@ -585,6 +585,8 @@ export interface DayDto {
   /** Questions from the previous day's recap. */
   prompts: GuidedPromptDto[];
   recap: RecapDto | null;
+  /** Something was spent against the Salary Cap this day (DESIGN.md §7.17). */
+  capLogged?: boolean;
 }
 
 export interface LinkSuggestionDto {
