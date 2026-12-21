@@ -10,6 +10,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { useMe } from "@/api/hooks";
 import { OwnScoreProvider } from "@/components/score";
+import { BirthDatePrompt } from "@/components/player/BirthDatePrompt";
 import { TimezoneSync } from "@/components/TimezoneSync";
 import { AppState } from "react-native";
 import { useAuthState } from "@/api/session";
@@ -145,7 +146,12 @@ function SignedInSync() {
   useEffect(() => {
     if (mode) SecureStore.setItem(SEASON_MODE_KEY, mode);
   }, [mode]);
-  return <TimezoneSync />;
+  return (
+    <>
+      <TimezoneSync />
+      <BirthDatePrompt />
+    </>
+  );
 }
 
 function Unreachable() {

@@ -11,11 +11,13 @@ import { Alert, Pressable, StyleSheet, Switch, View } from "react-native";
 import { authClient } from "@/api/auth";
 import { getDevUser, setDevUser } from "@/api/client";
 import { useMe, type Me } from "@/api/hooks";
+import { usePlayerProfile, useSavePlayerProfile } from "@/api/player";
 import { useAuthState, useSignOut } from "@/api/session";
 import { useUpdateProfile } from "@/api/social";
 import { TrackingSettings } from "@/components/body/TrackingSettings";
 import { BoxScoreSettings } from "@/components/workouts/BoxScore";
 import { AccountCard } from "@/components/Premium";
+import { PlayerForm } from "@/components/player/PlayerForm";
 import { FormRow } from "@/components/controls";
 import { SettingRow, SettingsGroup } from "@/components/settings";
 import { ShareLink, VISIBILITY_LABEL } from "@/components/social";
@@ -62,6 +64,7 @@ export default function SettingsScreen() {
         <AccountCard role={me.data.role} premiumSince={me.data.premiumSince} perks />
       </View>
       <ProfileForm me={me.data} />
+      <AboutSection />
       {auth.mode === "better-auth" && <SignInSettings />}
       <SharingSection me={me.data} />
       <TrackingSettings me={me.data} />
@@ -127,9 +130,51 @@ function ProfileForm({ me }: { me: Me }) {
   );
 }
 
+/** Date of birth and background (DESIGN.md §5.10): never shown to other players. */
+function AboutSection() {
+  const profile = usePlayerProfile();
+  const save = useSavePlayerProfile();
+  return (
+    <View style={{ gap: space.sm }}>
+      <Label>About you</Label>
+      <Muted>
+        Your age sets who your ratings are compared with. The rest helps us ask better questions and
+        never changes a rating. Only you can see it.
+      </Muted>
+      <Card>
+        <ErrorNote error={profile.error} onRetry={() => void profile.refetch()} />
+        {profile.data && (
+          <PlayerForm
+            // Start again from the saved copy after each save.
+            key={JSON.stringify(profile.data)}
+            profile={profile.data}
+            requireChange
+            submitLabel={save.isSuccess ? "Saved" : "Save"}
+            saving={save.isPending}
+            error={save.error}
+            onSave={(changes) => save.mutate(changes)}
+          />
+        )}
+      </Card>
+    </View>
+  );
+}
+
 function SharingSection({ me }: { me: Me }) {
   const update = useUpdateProfile();
   const canOptIn = me.profileVisibility === "public" || me.leaderboardOptIn;
+  if (me.ageStatus !== "adult") {
+    return (
+      <View style={{ gap: space.sm }}>
+        <Label>Sharing</Label>
+        <Muted>
+          {me.ageStatus === "minor"
+            ? "Your profile is private. Sharing, friends and leaderboards are for players 18 and over."
+            : "Your card is private until you add your date of birth above."}
+        </Muted>
+      </View>
+    );
+  }
   return (
     <View style={{ gap: space.sm }}>
       <Label>Sharing</Label>

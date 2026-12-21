@@ -28,7 +28,7 @@ describe("goals (objectives)", () => {
     const goal = await body<ObjectiveDto>(res);
     expect(goal).toMatchObject({
       unit: "miles",
-      term: "long",
+      term: "short",
       source: "manual",
       links: [nodeId("Cardio")],
       progress: { current: 0, status: "active", daysLeft: 60 },
@@ -207,7 +207,7 @@ describe("goals (objectives)", () => {
     const updated = await body<ObjectiveDto>(
       await request(`/objectives/${goal.id}`, {
         method: "PATCH",
-        ...json({ name: "1000 pushups", target: 1000, endsOn: addDays(today, 40) }),
+        ...json({ name: "1000 pushups", target: 1000, endsOn: addDays(today, 200) }),
       }),
     );
     expect(updated).toMatchObject({ name: "1000 pushups", target: 1000, term: "long" });

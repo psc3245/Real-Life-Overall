@@ -1,6 +1,7 @@
 import {
   isValidTimeZone,
   lockedFeatures,
+  playerProfileBodySchema,
   preferencesPatchSchema,
   setOwnRoleBodySchema,
   PROFILE_VISIBILITIES,
@@ -17,6 +18,7 @@ import { badRequest, conflict, isUniqueViolation } from "../errors";
 import * as adminRepo from "../repos/admin-repo";
 import * as userRepo from "../repos/user-repo";
 import { budgetUsage } from "../llm/client";
+import { assertCanShare, getPlayerProfile, savePlayerProfile } from "../services/player-service";
 import { parseJson } from "../validation";
 
 /**
@@ -24,7 +26,7 @@ import { parseJson } from "../validation";
  * their own type (DESIGN.md §8.9).
  */
 function withAccess(user: userRepo.PublicUser, selfUpgrade: boolean) {
-  const locked = lockedFeatures(user.role);
+  const locked = lockedFeatures(user.role, user.ageStatus);
   const features = { ...user.preferences.features };
   for (const f of Object.keys(locked) as Feature[]) features[f] = false;
   return { ...user, preferences: { ...user.preferences, features }, locked, selfUpgrade };
@@ -59,6 +61,11 @@ export const meRoutes = new Hono<AppEnv>()
     };
     return c.json(usage);
   })
+  .get("/profile", async (c) => c.json(await getPlayerProfile(c.get("db"), c.get("userId"))))
+  .patch("/profile", async (c) => {
+    const changes = await parseJson(c, playerProfileBodySchema);
+    return c.json(await savePlayerProfile(c.get("db"), c.get("userId"), changes));
+  })
   .get("/", async (c) => {
     const user = await userRepo.findById(c.get("db"), c.get("userId"));
     if (!user) throw new HTTPException(404, { message: "User not found" });
@@ -82,6 +89,10 @@ export const meRoutes = new Hono<AppEnv>()
   })
   .patch("/", async (c) => {
     const changes = await parseJson(c, updateMeSchema);
+    if ((changes.profileVisibility ?? "private") !== "private" || changes.leaderboardOptIn) {
+      const me = await userRepo.findById(c.get("db"), c.get("userId"));
+      if (me) assertCanShare(me);
+    }
     const user = await userRepo.update(c.get("db"), c.get("userId"), changes).catch((error) => {
       if (isUniqueViolation(error)) throw conflict("That username is taken");
       throw error;

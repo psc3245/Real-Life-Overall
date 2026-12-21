@@ -43,8 +43,8 @@ export const KIND_SOURCES: Record<ObjectiveKind, readonly ObjectiveSource[]> = {
   reach: ["manual", "weight"],
 };
 
-/** Goals spanning up to this many days are short term; longer ones are long term. */
-export const SHORT_TERM_MAX_DAYS = 31;
+/** Goals spanning up to six months (184 days at most) are short term; longer ones are long term. */
+export const SHORT_TERM_MAX_DAYS = 184;
 /** The longest window a goal may span. */
 export const MAX_OBJECTIVE_DAYS = 3 * 366;
 export const MAX_OBJECTIVE_TARGET = 10_000_000;

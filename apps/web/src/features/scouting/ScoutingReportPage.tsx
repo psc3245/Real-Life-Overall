@@ -146,7 +146,7 @@ function ReportView({ report: r, onEdit }: { report: ScoutingReportDto; onEdit: 
           it in yourself.
         </p>
       )}
-      {list("Aspirations", r.aspirations)}
+      {list("Long-term goals", r.aspirations)}
       {r.priorities.length > 0 && (
         <div className="space-y-1">
           <h3 className="font-display text-sm uppercase tracking-wider text-court-300">
@@ -170,7 +170,7 @@ function ReportView({ report: r, onEdit }: { report: ScoutingReportDto; onEdit: 
           </ul>
         </div>
       )}
-      {list("Current focuses", r.focuses)}
+      {list("Goals for the next six months", r.focuses)}
       {list("Constraints", r.constraints)}
     </div>
   );
@@ -259,7 +259,7 @@ function ReportEditor({ report, onDone }: { report: ScoutingReportDto; onDone: (
       }}
     >
       <LinesField
-        label="Aspirations"
+        label="Long-term goals"
         values={draft.aspirations}
         max={MAX_ASPIRATIONS}
         placeholder="e.g. Run a marathon before I'm 40"
@@ -354,7 +354,7 @@ function ReportEditor({ report, onDone }: { report: ScoutingReportDto; onDone: (
       </fieldset>
 
       <LinesField
-        label="Current focuses"
+        label="Goals for the next six months"
         values={draft.focuses}
         max={MAX_REPORT_FOCUSES}
         placeholder="e.g. Getting promoted this cycle"

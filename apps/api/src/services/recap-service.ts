@@ -37,6 +37,7 @@ import { ensureCurrentSeason } from "./season-service";
 import { applyDecay, invalidateDecay } from "./decay-service";
 import { renderMemories, searchMemories } from "./memory-service";
 import { currentFocus } from "./weekly-service";
+import { ageContext, renderReportGoals } from "./player-service";
 import { GAME_PLANS_HEADING, gamePlansOn, renderGamePlans } from "./game-plan-service";
 import * as userRepo from "../repos/user-repo";
 import { loadLeafContext } from "./habit-service";
@@ -242,7 +243,9 @@ export async function runDailyRecap(
   const { refById, idByRef } = refsFor(ctx.nodes);
   const recent = await recapRepo.findRecentDaily(db, userId, addDays(day, -7), day);
   // Long-term memory: the profile, older days sharing words with this one, the week's focus.
-  const [profile, focus, plans, memories] = await Promise.all([
+  const [age, report, profile, focus, plans, memories] = await Promise.all([
+    ageContext(db, userId),
+    userRepo.findScoutingReport(db, userId),
     userRepo.findProfileSummary(db, userId),
     currentFocus(db, userId),
     gamePlansOn(db, userId, day),
@@ -265,7 +268,9 @@ export async function runDailyRecap(
     schema: dailyRecapOutputSchema,
     system: dailyRecapPrompt.system,
     prompt: [
+      age,
       `What you know about the user:\n${profile || "(nothing yet)"}`,
+      renderReportGoals(report),
       "Current ratings (Overall is the implicit root):",
       renderTree(toPromptNodes(ctx.nodes, refById, values), true),
       `This week's focus goals:\n${focus.map((g) => `- ${g.title}: ${g.detail}`).join("\n") || "(none)"}`,

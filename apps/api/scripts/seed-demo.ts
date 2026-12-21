@@ -597,6 +597,7 @@ async function seedPlayer(db: ReturnType<typeof createNeonDb>["db"], spec: Playe
   const [user] = await db
     .insert(users)
     .values({
+      birthDate: "1994-05-14",
       email: spec.email,
       username: spec.username,
       displayName: spec.name,
@@ -1487,6 +1488,7 @@ async function seedRivals(
     const [user] = await db
       .insert(users)
       .values({
+        birthDate: "1994-05-14",
         email: `${r.username}@${RIVAL_EMAIL_DOMAIN}`,
         username: r.username,
         displayName: r.name,

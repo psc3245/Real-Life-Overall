@@ -2,6 +2,7 @@ import type { PublicCardDto, PublicCategoryDto, SeasonMode } from "@rlo/shared";
 import { and, eq, inArray } from "drizzle-orm";
 import type { Executor } from "../db/client";
 import { playerCards, users } from "../db/schema";
+import { isAdultSql, sharedVisibilitySql } from "./user-repo";
 
 export type CardRow = typeof playerCards.$inferSelect;
 
@@ -86,7 +87,7 @@ const boardColumns = {
   flaggedDays: playerCards.flaggedDays,
   username: users.username,
   displayName: users.displayName,
-  visibility: users.profileVisibility,
+  visibility: sharedVisibilitySql,
 };
 
 /** This season's cards for the given players (a friends board). */
@@ -113,6 +114,7 @@ export async function findGlobal(db: Executor, seasonLabel: string) {
         eq(playerCards.seasonLabel, seasonLabel),
         eq(users.profileVisibility, "public"),
         eq(users.leaderboardOptIn, true),
+        isAdultSql,
       ),
     );
 }

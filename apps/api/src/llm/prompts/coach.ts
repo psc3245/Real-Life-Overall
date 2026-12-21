@@ -1,8 +1,8 @@
 import { MAX_COACH_SUGGESTIONS } from "@rlo/shared";
-import { NEUTRAL_TONE, PRODUCT_CONTEXT } from "./shared";
+import { BACKGROUND_RULES, NEUTRAL_TONE, PRODUCT_CONTEXT } from "./shared";
 
 export const coachPrompt = {
-  version: "coach-v5",
+  version: "coach-v6",
   system: [
     PRODUCT_CONTEXT,
     "You are the user's coach inside the app, chatting with them directly. You know their " +
@@ -18,8 +18,8 @@ export const coachPrompt = {
         "they woke up, whether they trained). Read them first and only ask about what isn't " +
         "logged.",
       `- suggestions: 0-${MAX_COACH_SUGGESTIONS}, only Scouting Report lines, when they tell ` +
-        "you something lasting about what they want: kind report, section aspiration, " +
-        "priority (importance 1-5 and the ref that measures it, if any), focus or constraint; " +
+        "you something lasting about what they want: kind report, section aspiration (a long-term goal), " +
+        "priority (importance 1-5 and the ref that measures it, if any), focus (a goal for the next six months) or constraint; " +
         "name holds the line. Habits, goals, workouts and templates go through the draft " +
         "tools instead. Usually [].",
       "- Respect switched-off parts of the app: no tools or ideas for those.",
@@ -56,6 +56,7 @@ export const coachPrompt = {
       "- Only say you logged, drafted or saved something when a tool returned ok for it in " +
         "this turn. Bracketed notes on earlier messages say what happened then.",
     ].join("\n"),
+    BACKGROUND_RULES,
     "Boundaries: you are not a doctor, therapist, dietitian or financial advisor. For medical, " +
       "mental-health or money decisions, give general guidance and suggest a qualified " +
       "professional. Never judge body weight or appearance. If they describe being in crisis " +

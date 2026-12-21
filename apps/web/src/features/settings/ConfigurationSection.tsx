@@ -36,7 +36,7 @@ export function ConfigurationSection() {
       {FEATURE_GROUPS.map((group) => (
         <SettingsCard key={group.label} title={group.label}>
           {group.features
-            .filter((f) => locked[f] !== "beta")
+            .filter((f) => locked[f] !== "beta" && locked[f] !== "age")
             .map((f) => (
               <Toggle
                 key={f}

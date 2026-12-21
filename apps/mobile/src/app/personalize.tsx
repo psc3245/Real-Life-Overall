@@ -301,7 +301,7 @@ function Features() {
       {FEATURE_GROUPS.map((group) => (
         <SettingsGroup key={group.label} title={group.label}>
           {group.features
-            .filter((f) => locked[f] !== "beta")
+            .filter((f) => locked[f] !== "beta" && locked[f] !== "age")
             .map((f, i, shown) => (
               <ToggleRow
                 key={f}

@@ -14,7 +14,8 @@ export const PRODUCT_CONTEXT =
  * Shared by every prompt that sets or moves ratings so the scale stays consistent.
  */
 export const CALIBRATION_RUBRIC = [
-  "Rating scale (25-100), relative to adults of the user's age:",
+  "Rating scale (25-100), relative to adults of the user's age " +
+    "(people their age, if they're under 18):",
   "- 25: the floor; nothing happening in this area",
   "- 40: well below typical",
   "- 50: below average, with real gaps",
@@ -27,6 +28,22 @@ export const CALIBRATION_RUBRIC = [
   "Use the full range. Most people are average at most things; a typical profile sits mostly in " +
     "the 50s and 60s, with a few higher strengths and some lower gaps.",
 ].join("\n");
+
+/**
+ * For prompts that see the player's work, education or place (DESIGN.md §5.10): they shape the
+ * questions, never the scale, so ratings stay comparable between players.
+ */
+export const BACKGROUND_RULES =
+  "The user's age sets who they're compared with. Their work, education and where they live only " +
+  "help you ask relevant questions and read answers in context (a night-shift nurse's sleep, a " +
+  "student's income). Never raise or lower a rating because of a job title, a degree or a place, " +
+  "and never assume things about them from these.";
+
+/** How long- and short-term life goals count (DESIGN.md §5.10). */
+export const LIFE_GOALS =
+  "Life goals come in two kinds, and both matter: long-term goals say which areas of life count " +
+  "most, and goals for the next six months say which attributes deserve attention now. Having a " +
+  "goal is never evidence of a level or of progress; only what they do toward it is.";
 
 /**
  * Growth mode (DESIGN.md §4.6), appended by the LLM client to every voiced call for a player

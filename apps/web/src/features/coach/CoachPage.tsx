@@ -493,9 +493,9 @@ function Receipt({ messageId, action: a }: { messageId: string; action: CoachAct
 }
 
 const SECTION_LABEL = {
-  aspiration: "Aspiration",
+  aspiration: "Long-term goal",
   priority: "Priority",
-  focus: "Focus",
+  focus: "Six-month goal",
   constraint: "Constraint",
 } as const;
 

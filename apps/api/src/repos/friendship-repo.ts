@@ -1,6 +1,7 @@
 import { and, count, eq, or } from "drizzle-orm";
 import type { Executor } from "../db/client";
 import { friendships, playerCards, users } from "../db/schema";
+import { sharedVisibilitySql } from "./user-repo";
 
 export type FriendshipRow = typeof friendships.$inferSelect;
 
@@ -28,6 +29,13 @@ export async function accept(db: Executor, id: string) {
 
 export async function deletePair(db: Executor, a: string, b: string) {
   await db.delete(friendships).where(pair(a, b));
+}
+
+/** Every request and friendship, both ways. */
+export async function deleteAllFor(db: Executor, userId: string) {
+  await db
+    .delete(friendships)
+    .where(or(eq(friendships.requesterId, userId), eq(friendships.addresseeId, userId)));
 }
 
 export async function countPendingSent(db: Executor, userId: string) {
@@ -78,7 +86,7 @@ export async function findAllFor(db: Executor, userId: string) {
         userId: users.id,
         username: users.username,
         displayName: users.displayName,
-        visibility: users.profileVisibility,
+        visibility: sharedVisibilitySql,
         mode: playerCards.mode,
         overall: playerCards.overall,
         growth: playerCards.growth,

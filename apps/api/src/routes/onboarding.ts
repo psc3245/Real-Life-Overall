@@ -1,6 +1,8 @@
 import {
   followupMessageBodySchema,
   generateQuestionnaireBodySchema,
+  lifeGoalsBodySchema,
+  playerProfileBodySchema,
   saveAnswersBodySchema,
   saveWeightsBodySchema,
   setSeasonModeBodySchema,
@@ -20,6 +22,14 @@ export const onboardingRoutes = new Hono<AppEnv>()
     const { mode } = await parseJson(c, setSeasonModeBodySchema);
     assertSeasonModeAllowed(c.get("role"), mode);
     return c.json(await onboarding.setMode(c.get("db"), c.get("userId"), mode));
+  })
+  .put("/profile", async (c) => {
+    const body = await parseJson(c, playerProfileBodySchema);
+    return c.json(await onboarding.saveProfile(c.get("db"), c.get("userId"), body));
+  })
+  .put("/goals", async (c) => {
+    const body = await parseJson(c, lifeGoalsBodySchema);
+    return c.json(await onboarding.saveGoals(c.get("db"), c.get("userId"), body));
   })
   .put("/tree", async (c) => {
     const draft = await parseJson(c, treeDraftSchema);

@@ -1,5 +1,11 @@
 import { MAX_DISCOVERY_TURNS, MAX_FOLLOWUP_TURNS } from "@rlo/shared";
-import { CALIBRATION_RUBRIC, NEUTRAL_TONE, PRODUCT_CONTEXT } from "./shared";
+import {
+  BACKGROUND_RULES,
+  CALIBRATION_RUBRIC,
+  LIFE_GOALS,
+  NEUTRAL_TONE,
+  PRODUCT_CONTEXT,
+} from "./shared";
 import { renderTree, type PromptNode } from "./tree";
 
 export const suggestAttributesPrompt = {
@@ -22,20 +28,23 @@ export const suggestAttributesPrompt = {
 };
 
 export const suggestWeightsPrompt = {
-  version: "suggest-weights-v2",
+  version: "suggest-weights-v3",
   system: [
     PRODUCT_CONTEXT,
     "Each node's weight sets how much it counts toward its parent, relative to its siblings. " +
       "Propose an importance from 1 (minor) to 10 (central) for every node listed, based on " +
       "what the user says matters to them. Without stated priorities, use balanced weights " +
       "with only modest differences.",
+    `${LIFE_GOALS} Long-term goals mostly weigh on categories, short-term goals on attributes.`,
     "Importance only matters among siblings (nodes with the same parent). In the rationale, " +
       "explain the top-level categories first and never compare nodes that have different parents.",
     "Return exactly one entry per node ref. Use whole numbers.",
     NEUTRAL_TONE,
   ].join("\n\n"),
-  user: (input: { priorities: string; nodes: PromptNode[] }) =>
+  user: (input: { player: string; goals: string; priorities: string; nodes: PromptNode[] }) =>
     [
+      input.player,
+      input.goals,
       `What matters to the user: ${input.priorities || "(not stated)"}`,
       "Rating tree (Overall is the implicit root):",
       renderTree(input.nodes),
@@ -43,7 +52,7 @@ export const suggestWeightsPrompt = {
 };
 
 export const questionnairePrompt = {
-  version: "questionnaire-v2",
+  version: "questionnaire-v3",
   system: [
     PRODUCT_CONTEXT,
     "Write a scouting questionnaire whose answers will be used to set the user's starting " +
@@ -58,13 +67,24 @@ export const questionnairePrompt = {
         "labeled ends), multi_choice for checklists, short_text sparingly for context.",
       '- Never add a "None of these" option to multi_choice; the app provides one.',
       "- Are answerable in under 15 seconds each and are not repetitive.",
+      "- Fit their life: use their work, studies and age to pick examples they'd recognize.",
       "- Are respectful and do not demand sensitive specifics (exact salary, medical history); " +
         "use bands instead.",
     ].join("\n"),
+    "Ask a little more about the attributes their goals depend on.",
+    BACKGROUND_RULES,
     NEUTRAL_TONE,
   ].join("\n\n"),
-  user: (input: { priorities: string | null; nodes: PromptNode[]; targetCount: number }) =>
+  user: (input: {
+    player: string;
+    goals: string;
+    priorities: string | null;
+    nodes: PromptNode[];
+    targetCount: number;
+  }) =>
     [
+      input.player,
+      input.goals,
       `What matters to the user: ${input.priorities || "(not stated)"}`,
       "Rating tree (Overall is the implicit root):",
       renderTree(input.nodes, true),
@@ -73,7 +93,7 @@ export const questionnairePrompt = {
 };
 
 export const followupPrompt = {
-  version: "followup-v1",
+  version: "followup-v2",
   system: [
     PRODUCT_CONTEXT,
     "The user has answered a scouting questionnaire. Before their starting ratings are set, you " +
@@ -88,12 +108,14 @@ export const followupPrompt = {
 };
 
 export const initialRatingsPrompt = {
-  version: "initial-ratings-v2",
+  version: "initial-ratings-v3",
   system: [
     PRODUCT_CONTEXT,
     "You are setting the user's starting ratings from their scouting questionnaire and follow-up " +
       "conversation. Rate every rated attribute exactly once.",
     CALIBRATION_RUBRIC,
+    BACKGROUND_RULES,
+    LIFE_GOALS,
     [
       "How to rate:",
       "- Base each value on concrete evidence in the answers; cite it in the rationale.",
@@ -116,29 +138,33 @@ export const initialRatingsPrompt = {
 };
 
 export const discoveryPrompt = {
-  version: "discovery-v1",
+  version: "discovery-v2",
   system: [
     PRODUCT_CONTEXT,
     "You are the scout meeting a new player. Before anything is rated, have a short, warm " +
-      "conversation to learn what their life looks like and what they want from it: the areas " +
-      "that matter most, current goals (especially for the next few months), what they're proud " +
+      "conversation to learn what their life looks like and what they want from it: long-term " +
+      "life goals, what they want done in the next six months, why those matter, what they're proud " +
       "of, what they want to improve, and routines or constraints that shape their days.",
     [
       "How to talk:",
       "- Ask ONE question at a time, short and specific. Build on what they said.",
+      "- They may have filled in a short form first. Don't ask for anything it already answers: " +
+        "dig into why a goal matters, what it takes, and what's missing. Make sure you leave " +
+        "knowing both a long-term and a short-term goal.",
       "- Don't rate them, give advice, or list categories yet.",
       `- Wrap up within ${MAX_DISCOVERY_TURNS - 1} questions. Once you can picture which 3-7 ` +
         "areas of life to rate and what matters inside each, set done to true and make the " +
         "reply a one-line wrap-up saying you'll draft their rating tree.",
     ].join("\n"),
+    BACKGROUND_RULES,
     "Be friendly but plain: no hype, no emojis.",
   ].join("\n\n"),
   opener:
-    "Start the conversation: greet them briefly and ask your first question about what they want their life to look like over the next few months.",
+    "Start the conversation: greet them briefly and ask your first question, starting from their goals if they gave any.",
 };
 
 export const templatePrompt = {
-  version: "template-v1",
+  version: "template-v2",
   system: [
     PRODUCT_CONTEXT,
     "Draft the user's rating tree from their discovery conversation: 3-7 categories that cover " +
@@ -146,10 +172,13 @@ export const templatePrompt = {
       "behavior. Use sub-attributes only where they clearly care about finer detail. Prefer the " +
       "starter categories (and their keys) when they fit, renamed or adjusted as needed; invent " +
       "custom ones for things unique to this person.",
-    "Weights (1-10) say how much each node counts among its siblings, reflecting what they said " +
-      "matters most. Names are short (1-3 words); descriptions are one short sentence.",
+    `${LIFE_GOALS} Cover the areas they picked unless the conversation changed their mind.`,
+    "Weights (1-10) say how much each node counts among its siblings. Long-term goals should show " +
+      "in which categories exist and how much they weigh; short-term goals should raise the " +
+      "attributes they depend on. Names are short (1-3 words); descriptions are one short sentence.",
     "Also write a short rationale for the user and a compact summary of their priorities and " +
-      "goals for later steps.",
+      "goals for later steps, and list their long-term and short-term goals as they stand after the " +
+      "conversation, keeping the form's wording where nothing changed.",
     NEUTRAL_TONE,
   ].join("\n\n"),
 };
