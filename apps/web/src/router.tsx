@@ -17,6 +17,7 @@ import { TemplatePage } from "./features/workouts/TemplatePage";
 import { WorkoutHistoryPage } from "./features/workouts/WorkoutHistoryPage";
 import { WorkoutPage } from "./features/workouts/WorkoutPage";
 import { HistoryPage } from "./features/history/HistoryPage";
+import { CutPage } from "./features/cuts/CutPage";
 import { HabitsGlancePage } from "./features/habits/HabitsGlancePage";
 import { ManageHabitsPage } from "./features/habits/ManageHabitsPage";
 import { QuestionsPage } from "./features/questions/QuestionsPage";
@@ -197,6 +198,16 @@ export const router = createBrowserRouter([
           <RequireAuth>
             <FeatureGate feature="habits">
               <HabitsGlancePage />
+            </FeatureGate>
+          </RequireAuth>
+        ),
+      },
+      {
+        path: "habits/cuts/:id",
+        element: (
+          <RequireAuth>
+            <FeatureGate feature="habits">
+              <CutPage />
             </FeatureGate>
           </RequireAuth>
         ),

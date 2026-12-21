@@ -34,6 +34,7 @@ import { onboardingRoutes } from "./routes/onboarding";
 import { pauseRoutes } from "./routes/pauses";
 import { profileRoutes } from "./routes/profiles";
 import { reportRoutes } from "./routes/reports";
+import { cutRoutes } from "./routes/cuts";
 import { salaryCapRoutes } from "./routes/salary-cap";
 import { seasonRoutes } from "./routes/seasons";
 import { soulRoutes } from "./routes/souls";
@@ -134,6 +135,8 @@ export function createApp(makeDeps: DepsFactory) {
     .use("/objectives/*", requireUser)
     .use("/game-plans", requireUser)
     .use("/game-plans/*", requireUser)
+    .use("/cuts", requireUser)
+    .use("/cuts/*", requireUser)
     .use("/salary-cap", requireUser)
     .use("/salary-cap/*", requireUser)
     .use("/workouts", requireUser)
@@ -184,6 +187,7 @@ export function createApp(makeDeps: DepsFactory) {
     .route("/days", dayRoutes)
     .route("/objectives", objectiveRoutes)
     .route("/game-plans", gamePlanRoutes)
+    .route("/cuts", cutRoutes)
     .route("/salary-cap", salaryCapRoutes)
     .route("/custom-prompts", customPromptRoutes)
     .route("/workouts", workoutRoutes)

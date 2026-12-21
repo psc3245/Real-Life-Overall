@@ -25,6 +25,8 @@ export interface BadgeMetrics {
   weeklyReviews: number;
   /** Longest run of weeks under the Salary Cap. */
   bestCapStreak: number;
+  /** Longest run of clean days for a habit being quit. */
+  bestCleanStreak: number;
 }
 
 export interface CatalogBadge {
@@ -121,10 +123,19 @@ export const BADGE_CATALOG: CatalogBadge[] = [
     unit: "weeks in a row",
     thresholds: [1, 4, 12, 26],
   },
+  {
+    key: "clean-sheet",
+    name: "Clean Sheet",
+    description: "Stay clean from a habit you've cut.",
+    hint: "Every finished day without a slip counts. Only you see this badge.",
+    metric: "bestCleanStreak",
+    unit: "days clean in a row",
+    thresholds: [7, 30, 90, 365],
+  },
 ];
 
 /** Badges about bad habits: only the player ever sees them (DESIGN.md §7.17). */
-export const PRIVATE_BADGES: ReadonlySet<string> = new Set(["under-the-cap"]);
+export const PRIVATE_BADGES: ReadonlySet<string> = new Set(["under-the-cap", "clean-sheet"]);
 
 /** Highest tier reached for a badge, or null. */
 export function tierFor(badge: CatalogBadge, metrics: BadgeMetrics): BadgeTier | null {

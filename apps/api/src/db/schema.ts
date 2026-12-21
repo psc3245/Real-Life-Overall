@@ -3,6 +3,7 @@ import {
   WORKOUT_KINDS,
   BUG_REPORT_STATUSES,
   CAP_KINDS,
+  CUT_EVENT_KINDS,
   EXERCISE_CATEGORIES,
   OBJECTIVE_KINDS,
   OBJECTIVE_SOURCES,
@@ -595,6 +596,31 @@ export const capClearDays = pgTable(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex().on(t.userId, t.localDate)],
+);
+
+export const cutEventKind = pgEnum("cut_event_kind", CUT_EVENT_KINDS);
+
+/**
+ * Urges resisted and slips on a habit the player is quitting (DESIGN.md §7.17). The habit's entry
+ * decides whether a day slipped; these rows add when and why.
+ */
+export const cutEvents = pgTable(
+  "cut_events",
+  {
+    id: id(),
+    habitId: uuid()
+      .notNull()
+      .references(() => habits.id, { onDelete: "cascade" }),
+    localDate: date().notNull(),
+    kind: cutEventKind().notNull(),
+    /** Minutes after midnight in the player's day. */
+    minutes: smallint(),
+    trigger: text(),
+    note: text(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index().on(t.habitId, t.localDate)],
 );
 
 /** Like habit links: by lineage so they survive seasons. */

@@ -75,6 +75,7 @@ function RootStack() {
           <Stack.Screen name="week" options={pushedOptions} />
           <Stack.Screen name="node/[id]" options={pushedOptions} />
           <Stack.Screen name="habits/manage" options={pushedOptions} />
+          <Stack.Screen name="cuts/[id]" options={pushedOptions} />
           <Stack.Screen name="habits/edit" options={{ ...pushedOptions, presentation: "modal" }} />
           <Stack.Screen name="onboarding" options={pushedOptions} />
           <Stack.Screen name="activity" options={pushedOptions} />

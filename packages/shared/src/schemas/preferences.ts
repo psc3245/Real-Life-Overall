@@ -79,6 +79,7 @@ export const TODAY_WIDGETS = [
   "missed",
   "habits",
   "salaryCap",
+  "cuts",
   "rating",
   "goals",
   "journal",
@@ -94,6 +95,7 @@ export type TodayWidget = (typeof TODAY_WIDGETS)[number];
 export const TODAY_WIDGET_FEATURE: Partial<Record<TodayWidget, Feature>> = {
   habits: "habits",
   salaryCap: "habits",
+  cuts: "habits",
   goals: "goals",
   journal: "journal",
   training: "workouts",

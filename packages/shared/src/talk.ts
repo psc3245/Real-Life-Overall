@@ -61,6 +61,10 @@ export interface TalkTerms {
   salaryCap: string;
   capHit: string;
   luxuryTax: string;
+  /** Quitting a bad habit, and an urge resisted: the heading, the button, and the count. */
+  cuts: string;
+  blockAction: string;
+  blocks: string;
   playerCard: string;
   profileHeading: string;
   archetype: string;
@@ -126,6 +130,9 @@ export const TALK: Record<SportsTalk, TalkTerms> = {
     salaryCap: "Weekly budget",
     capHit: "Cost",
     luxuryTax: "Well over budget",
+    cuts: "Quitting",
+    blockAction: "Resisted an urge",
+    blocks: "Urges resisted",
     playerCard: "Summary card",
     profileHeading: "Profile",
     archetype: "Profile type",
@@ -184,6 +191,9 @@ export const TALK: Record<SportsTalk, TalkTerms> = {
     salaryCap: "Salary Cap",
     capHit: "Cap hit",
     luxuryTax: "Luxury tax",
+    cuts: "Cut habits",
+    blockAction: "Blocked an urge",
+    blocks: "Urges blocked",
     playerCard: "Player card",
     profileHeading: "Player profile",
     archetype: "Archetype",
@@ -242,6 +252,9 @@ export const TALK: Record<SportsTalk, TalkTerms> = {
     salaryCap: "Salary Cap",
     capHit: "Cap hit",
     luxuryTax: "Luxury tax",
+    cuts: "Cut habits",
+    blockAction: "Blocked an urge",
+    blocks: "Urges blocked",
     playerCard: "Player card",
     profileHeading: "Player profile",
     archetype: "Build",
@@ -307,6 +320,9 @@ export const SOULS_TALK: TalkTerms = {
   salaryCap: "Equip Load",
   capHit: "Weight",
   luxuryTax: "Overburdened",
+  cuts: "Renounced",
+  blockAction: "Parried an urge",
+  blocks: "Urges parried",
   playerCard: "Status",
   profileHeading: "Status",
   archetype: "Class",

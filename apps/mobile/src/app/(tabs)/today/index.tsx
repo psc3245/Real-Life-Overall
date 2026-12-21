@@ -6,6 +6,7 @@ import {
   formatHabitEntry,
   formatSouls,
   groupProgress,
+  isCut,
   isDayHabitDone,
   MAX_COACH_MESSAGE,
   rangeStart,
@@ -27,6 +28,7 @@ import { useDay, useHabitBuckets } from "@/api/days";
 import { useMe } from "@/api/hooks";
 import { useChartViews, useMetricSeries } from "@/api/metrics";
 import { usePreferences } from "@/api/preferences";
+import { cutsKey } from "@/api/cuts";
 import { salaryCapKey } from "@/api/salaryCap";
 import { useSouls } from "@/api/souls";
 import { useQueryClient } from "@tanstack/react-query";
@@ -46,6 +48,7 @@ import { useActivity, useRatings } from "@/api/ratings";
 import { DayPicker } from "@/components/DayPicker";
 import { ChangeDelta, Delta, OverallMove } from "@/components/Delta";
 import { FocusCard } from "@/components/FocusCard";
+import { CutCard } from "@/components/cuts/CutCard";
 import { CapCard } from "@/components/salary-cap/CapCard";
 import { OvrBadge } from "@/components/ratings";
 import {
@@ -94,6 +97,7 @@ export default function TodayScreen() {
       day.refetch(),
       ratings.refetch(),
       queryClient.invalidateQueries({ queryKey: salaryCapKey }),
+      queryClient.invalidateQueries({ queryKey: cutsKey }),
     ]);
 
   if (ratings.data === null) return <NeedsRating />;
@@ -112,6 +116,7 @@ export default function TodayScreen() {
     missed: <MissedRecaps today={d.today} />,
     habits: <HabitsCard day={d} hideDone={t.hideDoneHabits} />,
     salaryCap: <CapCard />,
+    cuts: <CutCard />,
     rating: ratings.data && <RatingCard nodes={ratings.data.nodes} movers={t.moversShown} />,
     goals: <GoalsCard day={d} limit={t.goalsShown} />,
     journal: <JournalCard day={d} />,
@@ -247,10 +252,10 @@ function TextLinkButton({ label, onPress }: { label: string; onPress: () => void
 
 function HabitsCard({ day, hideDone }: { day: DayDto; hideDone: boolean }) {
   const talk = useTalk();
-  const scheduled = day.habits.filter((h) => h.scheduled);
-  const extra = day.habits.filter(
-    (h) => !h.scheduled && (h.entry || h.children?.some((c) => c.entry)),
-  );
+  // Habits being quit have their own card.
+  const habits = day.habits.filter((h) => !isCut(h.habit.config));
+  const scheduled = habits.filter((h) => h.scheduled);
+  const extra = habits.filter((h) => !h.scheduled && (h.entry || h.children?.some((c) => c.entry)));
   const count = scheduled.filter(isDayHabitDone).length;
   const buckets = useHabitBuckets().data ?? [];
 

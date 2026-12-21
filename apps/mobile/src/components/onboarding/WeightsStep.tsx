@@ -11,6 +11,7 @@ import { useSaveWeights, useSuggestWeights } from "@/api/onboarding";
 import { colors, fonts, space } from "@/lib/theme";
 import { Body, Button, Card, ErrorNote, Field, Label, Muted } from "../ui";
 import { useAccount } from "@/api/account";
+import { CutSetup } from "../cuts/CutSetup";
 import { CapSetup } from "../salary-cap/CapSetup";
 
 const clampImportance = (w: number) =>
@@ -91,6 +92,7 @@ export function WeightsStep({
       ))}
 
       <CapSetup />
+      <CutSetup />
 
       <ErrorNote error={save.error} />
       <Button

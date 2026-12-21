@@ -64,6 +64,7 @@ import { playerContext } from "./player-service";
 import { ensureCurrentSeason } from "./season-service";
 import { renderMemories, searchMemories } from "./memory-service";
 import { GAME_PLANS_HEADING, gamePlansOn, renderGamePlans } from "./game-plan-service";
+import { CUTS_WEEK_HEADING, cutsForReview } from "./cut-service";
 import { capForReview, SALARY_CAP_WEEK_HEADING } from "./salary-cap-service";
 import { normalizeRecapChanges } from "./recap-changes";
 import {
@@ -522,6 +523,7 @@ export async function runWeeklyReview(
 
   const plans = await gamePlansOn(db, userId, week.end);
   const cap = await capForReview(db, userId, week.start);
+  const cuts = await cutsForReview(db, userId, week.start, week.end);
   // Both calls read the same facts; renderWeek hits the database, so it runs once.
   const prompt = [
     await playerContext(db, userId),
@@ -546,6 +548,7 @@ export async function runWeeklyReview(
     `Last week's focus goals:\n${lastFocus.map((g) => `- ${g.title}: ${g.detail}`).join("\n") || "(none)"}`,
     ...(plans.length ? [`${GAME_PLANS_HEADING}:\n${renderGamePlans(plans)}`] : []),
     ...(cap ? [`${SALARY_CAP_WEEK_HEADING}:\n${cap}`] : []),
+    ...(cuts ? [`${CUTS_WEEK_HEADING}:\n${cuts}`] : []),
     `The user's ${growthMode ? "growth targets (points to gain by season end)" : ctx.season.mode === "souls" ? "level targets (stat levels 1-99, not ratings)" : "goal ratings"}:\n${goalLines.join("\n") || "(none set)"}`,
     `Season: ${ctx.season.label}, ends ${ctx.season.endsOn} (${daysBetween(week.end, ctx.season.endsOn)} days after this week).`,
     `Current archetype: ${archetype ? `${archetype.name}: ${archetype.description}` : "(none)"}`,
