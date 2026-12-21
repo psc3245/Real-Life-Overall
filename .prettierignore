@@ -4,3 +4,4 @@ apps/api/drizzle
 package-lock.json
 *.md
 .expo
+apps/mobile/ios/

@@ -136,6 +136,13 @@ TestFlight builds aren't done yet.
 
 ## Getting started
 
+Once set up (below), one menu runs the app locally, puts it on your iPhone, and resets or seeds the
+databases:
+
+```bash
+npm run launch
+```
+
 Requires Node 22+ (see `.nvmrc`).
 
 ```bash
@@ -186,6 +193,38 @@ email and profile links) to point either one elsewhere, such as staging. It's iO
 It also needs CocoaPods (`brew install cocoapods`). Let Expo install pods (`npm run ios`, or
 `npx expo prebuild -p ios` in `apps/mobile`); a bare `pod install` fails the Reanimated and Worklets
 version checks in this monorepo. Rerun one of those after adding a package with native code.
+
+### On your own iPhone, with the dev database
+
+Plug in and unlock the phone, join the same Wi-Fi as the Mac, then:
+
+```bash
+npm run phone
+```
+
+It builds a release version that talks to this Mac's API (and so the dev database), brings the dev
+tables up to date, installs it, and runs the API until you press Ctrl-C. Rerun it if the Mac's
+network address changes. `npm run phone -- --prod` puts the normal app back.
+
+To go through onboarding again, clear the dev database. Logins and account types are kept; every
+player's data is deleted:
+
+```bash
+npm run db:reset:dev
+```
+
+Add `-- --everything` to delete the accounts and logins too, and `--seed` to seed demo data and test
+accounts afterwards. Neither touches the admin account below.
+
+### Admin account
+
+`commissioner@accounts.test` exists only for `/admin`: it doesn't play, and dev resets skip it. This
+creates it and shows a generated password once; rerun it for a new password.
+
+```bash
+npm run seed:admin        # dev
+npm run seed:admin:prod   # production, from .env.local
+```
 
 ### Demo data
 
