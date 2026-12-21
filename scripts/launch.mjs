@@ -38,6 +38,7 @@ const MENU = {
       label: "Put the app on my plugged-in iPhone",
       items: [
         { label: "Dev database, through this Mac's API", run: () => npm("phone") },
+        { label: "Staging, works without this Mac", run: () => npm("phone", "--staging") },
         { label: "Production (getovr.dev)", run: () => npm("phone", "--prod") },
         { label: "Build only, don't install", run: () => npm("phone", "--build-only") },
       ],
