@@ -1,6 +1,13 @@
 import { and, asc, between, eq } from "drizzle-orm";
 import type { Executor } from "../db/client";
-import { capClearDays, capEntries, capHits, cappedHabits, salaryCaps } from "../db/schema";
+import {
+  capClearDays,
+  capEntries,
+  capHits,
+  capLimits,
+  cappedHabits,
+  salaryCaps,
+} from "../db/schema";
 
 export type CappedHabitRow = typeof cappedHabits.$inferSelect;
 
@@ -56,6 +63,33 @@ export async function setHit(db: Executor, habitId: string, fromDate: string, hi
     .insert(capHits)
     .values({ habitId, fromDate, hit })
     .onConflictDoUpdate({ target: [capHits.habitId, capHits.fromDate], set: { hit } });
+}
+
+export async function findLimits(db: Executor, userId: string) {
+  return db
+    .select({
+      habitId: capLimits.habitId,
+      fromDate: capLimits.fromDate,
+      weekly: capLimits.weekly,
+      step: capLimits.step,
+      everyWeeks: capLimits.everyWeeks,
+    })
+    .from(capLimits)
+    .innerJoin(cappedHabits, eq(capLimits.habitId, cappedHabits.id))
+    .where(eq(cappedHabits.userId, userId));
+}
+
+/** Sets a habit's weekly limit from a day on, like `setHit`. */
+export async function setLimit(
+  db: Executor,
+  habitId: string,
+  fromDate: string,
+  limit: Pick<typeof capLimits.$inferSelect, "weekly" | "step" | "everyWeeks">,
+) {
+  await db
+    .insert(capLimits)
+    .values({ habitId, fromDate, ...limit })
+    .onConflictDoUpdate({ target: [capLimits.habitId, capLimits.fromDate], set: limit });
 }
 
 export async function findCaps(db: Executor, userId: string) {

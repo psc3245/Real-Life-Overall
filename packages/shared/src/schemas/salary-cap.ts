@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { addDays } from "../dates";
+import type { CapLimitDto, HabitPhaseDto } from "./taper";
 
 /**
  * The Salary Cap (DESIGN.md §7.17): a weekly budget for bad habits the player is moderating. Each
@@ -37,6 +38,10 @@ export interface CapHabitDto {
   hit: number;
   /** A safety note to show with it, if it needs one. */
   note: string | null;
+  /** Its own weekly limit, for the asked-for day's week. */
+  limit: CapLimitDto | null;
+  /** Set when it was moved here from being cut. */
+  before: HabitPhaseDto[];
 }
 
 export type CapStatus = "under" | "over" | "tax";
@@ -340,6 +345,11 @@ export const updateCapHabitBodySchema = z
   .object({ name: nameSchema, unit: unitSchema, hit: hitSchema })
   .partial();
 export type UpdateCapHabitBody = z.input<typeof updateCapHabitBodySchema>;
+/** Puts a cut habit back on the cap; `cap` sets the weekly cap when there isn't one. */
+export const moveToCapBodySchema = createCapHabitBodySchema.extend({
+  cap: setCapBodySchema.shape.cap.optional(),
+});
+export type MoveToCapBody = z.input<typeof moveToCapBodySchema>;
 /** 0 clears the day's entry. */
 export const saveCapEntryBodySchema = z.object({
   amount: z.number().int().min(0).max(MAX_CAP_AMOUNT.time),

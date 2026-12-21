@@ -4,6 +4,7 @@ import {
   CAP_KINDS,
   capHabitProblem,
   capSafetyNote,
+  cutHabitProblem,
   DEFAULT_CAP,
   describeHit,
   MAX_CAP,
@@ -14,6 +15,7 @@ import {
   type SalaryCapDto,
 } from "@rlo/shared";
 import { useState, type FormEvent } from "react";
+import { useMoveToCap } from "../../api/cuts";
 import { useMe } from "../../api/hooks";
 import {
   useAddCapHabit,
@@ -24,7 +26,10 @@ import {
 import { Button } from "../../components/Button";
 import { compactFieldClass } from "../../components/form";
 import { useTalk } from "../../lib/talk";
+import { CutForm, SafetyNote } from "../cuts/CutForm";
 import { ErrorNote } from "../onboarding/ErrorNote";
+import { LimitForm } from "./CapLimits";
+import { PhaseList } from "./PhaseList";
 
 const label = "block text-xs uppercase tracking-wider text-court-300";
 const validCap = (n: number) => Number.isInteger(n) && n >= 1 && n <= MAX_CAP;
@@ -42,7 +47,7 @@ export function CapEditor({ cap }: { cap: SalaryCapDto }) {
           {cap.habits.map((h) =>
             editing === h.id ? (
               <li key={h.id} className="py-3">
-                <HabitForm habit={h} needsCap={false} onDone={() => setEditing(null)} />
+                <CapHabitForm habit={h} needsCap={false} onDone={() => setEditing(null)} />
               </li>
             ) : (
               <HabitRow key={h.id} habit={h} onEdit={() => setEditing(h.id)} />
@@ -51,7 +56,7 @@ export function CapEditor({ cap }: { cap: SalaryCapDto }) {
         </ul>
       )}
       {editing === "new" ? (
-        <HabitForm
+        <CapHabitForm
           needsCap={cap.cap === null}
           onDone={() => setEditing(null)}
           taken={cap.habits.map((h) => h.name)}
@@ -102,10 +107,24 @@ function CapField({ cap }: { cap: number }) {
 function HabitRow({ habit: h, onEdit }: { habit: CapHabitDto; onEdit: () => void }) {
   const remove = useRemoveCapHabit();
   const [confirming, setConfirming] = useState(false);
+  const [open, setOpen] = useState<"limit" | "cut" | null>(null);
+  const close = () => setOpen(null);
+  if (open) {
+    return (
+      <li className="space-y-3 py-3">
+        <p className="font-medium">{h.name}</p>
+        {open === "limit" ? (
+          <LimitForm habit={h} onDone={close} />
+        ) : (
+          <CutForm capped={h} onDone={close} onCancel={close} />
+        )}
+      </li>
+    );
+  }
   return (
     <li className="space-y-2 py-2">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="min-w-0 flex-1">
+        <span className="min-w-0 basis-full sm:flex-1 sm:basis-0">
           <span className="block truncate font-medium">{h.name}</span>
           <span className="text-xs text-court-500">{describeHit(h.kind, h.hit)}</span>
         </span>
@@ -124,10 +143,23 @@ function HabitRow({ habit: h, onEdit }: { habit: CapHabitDto; onEdit: () => void
             </Button>
           </span>
         ) : (
-          <>
+          // On a phone the actions sit under the name, lined up with it.
+          <span className="-ml-4 flex sm:ml-0 sm:gap-2">
             <Button variant="ghost" onClick={onEdit} aria-label={`Edit ${h.name}`}>
               Edit
             </Button>
+            <Button
+              variant="ghost"
+              onClick={() => setOpen("limit")}
+              aria-label={`Weekly limit for ${h.name}`}
+            >
+              Limit
+            </Button>
+            {!cutHabitProblem(h.name) && (
+              <Button variant="ghost" onClick={() => setOpen("cut")} aria-label={`Cut ${h.name}`}>
+                Cut it
+              </Button>
+            )}
             <Button
               variant="danger"
               onClick={() => setConfirming(true)}
@@ -135,34 +167,33 @@ function HabitRow({ habit: h, onEdit }: { habit: CapHabitDto; onEdit: () => void
             >
               Remove
             </Button>
-          </>
+          </span>
         )}
       </div>
       {h.note && <SafetyNote text={h.note} />}
+      <PhaseList phases={h.before} />
       <ErrorNote error={remove.error} />
     </li>
   );
 }
 
-function SafetyNote({ text }: { text: string }) {
-  return (
-    <p className="rounded-lg border border-court-500 bg-court-950 px-3 py-2 text-sm text-court-300">
-      {text}
-    </p>
-  );
-}
-
-function HabitForm({
+/** Adds a habit, edits one, or puts one that was cut back on the cap. */
+export function CapHabitForm({
   habit,
+  cut,
   needsCap,
   onDone,
+  onMoved = onDone,
   taken = [],
   canCancel = true,
 }: {
   habit?: CapHabitDto;
+  /** The cut habit being moved here. */
+  cut?: { id: string; name: string };
   /** No cap yet: ask for it with the first habit. */
   needsCap: boolean;
   onDone: () => void;
+  onMoved?: () => void;
   taken?: string[];
   canCancel?: boolean;
 }) {
@@ -170,17 +201,19 @@ function HabitForm({
   const minor = useMe().data?.ageStatus === "minor";
   const add = useAddCapHabit();
   const update = useUpdateCapHabit();
-  const [name, setName] = useState(habit?.name ?? "");
+  const move = useMoveToCap(cut?.id ?? "");
+  const [name, setName] = useState(habit?.name ?? cut?.name ?? "");
   const [kind, setKind] = useState<CapKind>(habit?.kind ?? "count");
   const [unit, setUnit] = useState(habit?.unit ?? "");
   const [hit, setHit] = useState(String(habit?.hit ?? 2));
   const [cap, setCap] = useState(String(DEFAULT_CAP));
-  const saving = add.isPending || update.isPending;
+  const saving = add.isPending || update.isPending || move.isPending;
 
   const names = new Set(taken.map((n) => n.toLowerCase()));
-  const ideas = habit
-    ? []
-    : CAP_IDEAS.filter((i) => !names.has(i.name.toLowerCase()) && !capHabitProblem(i, minor));
+  const ideas =
+    habit || cut
+      ? []
+      : CAP_IDEAS.filter((i) => !names.has(i.name.toLowerCase()) && !capHabitProblem(i, minor));
   const countUnit = kind === "count" ? unit.trim() || null : null;
   const problem = name.trim() ? capHabitProblem({ name, unit: countUnit }, minor) : null;
   const note = problem ? null : capSafetyNote(name, countUnit);
@@ -191,10 +224,10 @@ function HabitForm({
     e.preventDefault();
     if (!valid) return;
     const body = { name: name.trim(), unit: countUnit, hit: Number(hit) };
+    const fresh = { ...body, kind, ...(needsCap && { cap: Number(cap) }) };
     if (habit) update.mutate({ id: habit.id, ...body }, { onSuccess: onDone });
-    else {
-      add.mutate({ ...body, kind, ...(needsCap && { cap: Number(cap) }) }, { onSuccess: onDone });
-    }
+    else if (cut) move.mutate(fresh, { onSuccess: onMoved });
+    else add.mutate(fresh, { onSuccess: onDone });
   };
 
   return (
@@ -288,10 +321,10 @@ function HabitForm({
       </div>
       {problem && <p className="text-sm text-flare">{problem}.</p>}
       {note && <SafetyNote text={note} />}
-      <ErrorNote error={add.error ?? update.error} />
+      <ErrorNote error={add.error ?? update.error ?? move.error} />
       <div className="flex gap-2">
         <Button type="submit" variant="primary" disabled={!valid || saving}>
-          {saving ? "Saving…" : habit ? "Save" : "Add"}
+          {saving ? "Saving…" : habit ? "Save" : cut ? "Move it" : "Add"}
         </Button>
         {canCancel && (
           <Button variant="ghost" onClick={onDone}>

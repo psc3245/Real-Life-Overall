@@ -25,6 +25,7 @@ export * from "./habit-stats";
 export * from "./schemas/game-plans";
 export * from "./schemas/salary-cap";
 export * from "./schemas/cuts";
+export * from "./schemas/taper";
 export * from "./schemas/objectives";
 export * from "./units";
 export * from "./exercises";

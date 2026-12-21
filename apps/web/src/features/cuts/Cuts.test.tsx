@@ -40,6 +40,9 @@ const cut: CutDetailDto = {
   otherSlips: ["2026-11-20"],
   triggers: [{ trigger: "Stress", blocks: 3, slips: 1 }],
   pattern: "2 of 3 slips were after 9 PM",
+  before: [
+    { id: "p", kind: "cap", from: "2026-09-01", to: "2026-10-19", detail: "About 9 smokes a week" },
+  ],
 };
 const list = (cuts: CutsDto["cuts"]): CutsDto => ({
   today: "2026-12-21",
@@ -51,6 +54,7 @@ const list = (cuts: CutsDto["cuts"]): CutsDto => ({
 function show(ui: ReactNode, cuts: CutsDto["cuts"] = [cut]) {
   mockedApi.mockImplementation(async (path, init) => {
     if (init?.method === "POST" && path.endsWith("/events")) return { cut, eventId: "new" };
+    if (path === "/salary-cap") return { cap: null, habits: [] };
     if (path === "/cuts") return init ? cut : list(cuts);
     if (path.startsWith("/cuts/")) return cut;
     return path === "/habits" ? [] : null;
@@ -123,8 +127,27 @@ describe("cut habits", () => {
     expect(screen.getByLabelText("Milestones")).toHaveTextContent("✓ 30 days reached90 days not");
     expect(screen.getByText("9:40 PM · Stress")).toBeInTheDocument();
     expect(screen.getByText("Party")).toBeInTheDocument();
+    expect(screen.getByText("About 9 smokes a week")).toBeInTheDocument();
     // Only days still open for edits can change; the header has the other Edit.
     expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(2);
+  });
+
+  it("moves back to the cap, asking for a weekly cap when there isn't one", async () => {
+    show(
+      <Routes>
+        <Route path="/habits/cuts/:id" element={<CutPage />} />
+        <Route path="/habits" element={<p>Habits page</p>} />
+      </Routes>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Move to Salary Cap" }));
+    fireEvent.change(screen.getByLabelText(/^Cap hit/), { target: { value: "1.5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Move it" }));
+    expect(await screen.findByText("Habits page")).toBeInTheDocument();
+    expect(sent("POST")).toEqual([
+      ["/cuts/c/cap", { name: "Smoking", unit: null, hit: 1.5, kind: "count", cap: 20 }],
+    ]);
+    // It's archived now, so its page doesn't ask for it again.
+    expect(mockedApi.mock.calls.filter(([path]) => path === "/cuts/c")).toHaveLength(1);
   });
 
   it("cuts a habit from onboarding, with safety advice and no food", async () => {
