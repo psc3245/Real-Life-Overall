@@ -136,6 +136,13 @@ TestFlight builds aren't done yet.
 
 ## Getting started
 
+Once set up (below), one menu runs the app locally, puts it on your iPhone, and resets or seeds the
+databases:
+
+```bash
+npm run launch
+```
+
 Requires Node 22+ (see `.nvmrc`).
 
 ```bash
@@ -204,6 +211,19 @@ player's data is deleted:
 
 ```bash
 npm run db:reset:dev
+```
+
+Add `-- --everything` to delete the accounts and logins too, and `--seed` to seed demo data and test
+accounts afterwards. Neither touches the admin account below.
+
+### Admin account
+
+`commissioner@accounts.test` exists only for `/admin`: it doesn't play, and dev resets skip it. This
+creates it and shows a generated password once; rerun it for a new password.
+
+```bash
+npm run seed:admin        # dev
+npm run seed:admin:prod   # production, from .env.local
 ```
 
 ### Demo data

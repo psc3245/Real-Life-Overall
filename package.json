@@ -10,11 +10,16 @@
     "node": ">=22"
   },
   "scripts": {
+    "launch": "node scripts/launch.mjs",
     "dev:api": "npm run dev -w @rlo/api",
     "dev:web": "npm run dev -w @rlo/web",
     "dev:mobile": "npm run dev -w @rlo/mobile",
     "ios": "npm run ios -w @rlo/mobile",
     "phone": "bash scripts/phone.sh",
+    "seed:demo": "npm run seed:demo -w @rlo/api",
+    "seed:accounts": "npm run seed:accounts -w @rlo/api",
+    "seed:admin": "npm run seed:admin -w @rlo/api",
+    "seed:admin:prod": "npm run seed:admin:prod -w @rlo/api",
     "db:reset:dev": "npm run db:reset:dev -w @rlo/api --",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
