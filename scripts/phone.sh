@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 # Builds the iOS app and installs it on your plugged-in iPhone.
 #
-#   npm run phone             uses the dev database, through this Mac's API (keep it running)
-#   npm run phone -- --prod   puts the normal app back (https://getovr.dev)
+#   npm run phone                uses the dev database, through this Mac's API (keep it running)
+#   npm run phone -- --staging   uses the staging site and its database; works without this Mac
+#   npm run phone -- --prod      puts the normal app back (https://getovr.dev)
 #
-# Both install over the same app. --build-only stops before touching the phone.
+# All of them install over the same app. --build-only stops before touching the phone.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 DEV_ENDPOINT="ep-holy-brook-b5uu3zjq" # the dev Neon project; see apps/api/scripts/reset-dev.ts
+STAGING_ORIGIN="https://rlo-api-staging.psc3-omaha.workers.dev" # PUBLIC_URL in GitHub's staging environment
 BUNDLE_ID="com.psc3245.realifeoverall"
 OUT="apps/mobile/ios/build/phone"
 TARGET=dev
@@ -16,6 +18,7 @@ BUILD_ONLY=
 for arg in "$@"; do
   case "$arg" in
     --prod) TARGET=prod ;;
+    --staging) TARGET=staging ;;
     --build-only) BUILD_ONLY=1 ;;
     *) echo "Unknown option: $arg" >&2; exit 1 ;;
   esac
@@ -49,6 +52,10 @@ fi
 if [[ "$TARGET" == prod ]]; then
   API_ORIGIN="https://getovr.dev"
   export EXPO_PUBLIC_WEB_URL="https://getovr.dev"
+elif [[ "$TARGET" == staging ]]; then
+  API_ORIGIN="$STAGING_ORIGIN"
+  export EXPO_PUBLIC_WEB_URL="$STAGING_ORIGIN"
+  curl -fsS -m 10 "$API_ORIGIN/api/health" >/dev/null || die "Staging isn't answering at $API_ORIGIN."
 else
   # wrangler reads .dev.vars and migrations read .env: both must be dev.
   for f in apps/api/.dev.vars apps/api/.env; do
@@ -96,6 +103,10 @@ xcrun devicectl device process launch --device "$PHONE" "$BUNDLE_ID" >/dev/null 
 
 if [[ "$TARGET" == prod ]]; then
   echo "✔ The phone is back on production."
+  exit 0
+fi
+if [[ "$TARGET" == staging ]]; then
+  echo "✔ The phone uses staging. Sign in with your staging account; this Mac isn't needed."
   exit 0
 fi
 
