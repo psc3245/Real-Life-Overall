@@ -17,6 +17,14 @@ export const MIN_PASSWORD_LENGTH = 8;
 /** The iOS app's URL scheme (apps/mobile/app.json); trusted as an origin for its requests. */
 export const MOBILE_ORIGIN = "rlo://";
 
+/** Links asked for by the iOS app land on the page that opens it again (DESIGN.md §8.5). */
+function confirmationLink(url: string, publicUrl: string, request?: Request): string {
+  if (!request?.headers.has("expo-origin")) return url;
+  const link = new URL(url);
+  link.searchParams.set("callbackURL", new URL("/confirmed", publicUrl).href);
+  return link.href;
+}
+
 /** Better Auth instance for one request (Workers bindings and DB pool are per request). */
 export function createAuth(env: Env, db: Database, mailer: Mailer = createMailer(env)) {
   const google =
@@ -59,7 +67,8 @@ export function createAuth(env: Env, db: Database, mailer: Mailer = createMailer
       revokeSessionsOnPasswordReset: true,
     },
     emailVerification: {
-      sendVerificationEmail: ({ user, url }) => mailer(verificationEmail(user, url)),
+      sendVerificationEmail: ({ user, url }, request) =>
+        mailer(verificationEmail(user, confirmationLink(url, env.PUBLIC_URL, request))),
       sendOnSignUp: true,
       sendOnSignIn: true,
       autoSignInAfterVerification: true,

@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { createBrowserRouter } from "react-router";
 import { AuthPage, RequireAuth } from "./features/auth/AuthPage";
+import { ConfirmedPage } from "./features/auth/ConfirmedPage";
 import { ForgotPasswordPage, ResetPasswordPage } from "./features/auth/PasswordResetPages";
 import { OnboardingPage } from "./features/onboarding/OnboardingPage";
 import { AdminPage } from "./features/admin/AdminPage";
@@ -80,6 +81,7 @@ export const router = createBrowserRouter([
       },
       { path: "signin", element: <AuthPage mode="signin" /> },
       { path: "signup", element: <AuthPage mode="signup" /> },
+      { path: "confirmed", element: <ConfirmedPage /> },
       { path: "forgot-password", element: <ForgotPasswordPage /> },
       { path: "reset-password", element: <ResetPasswordPage /> },
       {

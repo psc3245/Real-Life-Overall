@@ -28,7 +28,6 @@ async function freeApp() {
 describe("the Combine", () => {
   it("onboards a free account with no model calls", async () => {
     const { request, model } = await freeApp();
-    expect((await request("/onboarding/discovery", { method: "POST" })).status).toBe(403);
     await request("/onboarding/discovery/skip", { method: "POST" });
     await request("/onboarding/tree", { method: "PUT", ...json(tree) });
     const built = await body<OnboardingStateDto>(await request("/onboarding"));

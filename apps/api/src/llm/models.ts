@@ -16,10 +16,11 @@ export const LLM_PURPOSES = [
 ] as const;
 export type LlmPurpose = (typeof LLM_PURPOSES)[number];
 
-/** Purposes only premium accounts can call (DESIGN.md §8.9); free accounts get LlmPremiumError. */
+/**
+ * Purposes only premium accounts can call (DESIGN.md §8.9); free accounts get LlmPremiumError. The
+ * goals chat and the tree it drafts are for everyone.
+ */
 export const PREMIUM_PURPOSES: ReadonlySet<LlmPurpose> = new Set<LlmPurpose>([
-  "onboarding.discovery",
-  "onboarding.template",
   "onboarding.suggestAttributes",
   "onboarding.weights",
   "onboarding.questionnaire",

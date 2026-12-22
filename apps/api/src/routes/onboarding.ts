@@ -1,9 +1,9 @@
 import {
   followupMessageBodySchema,
   generateQuestionnaireBodySchema,
-  lifeGoalsBodySchema,
   playerProfileBodySchema,
   saveAnswersBodySchema,
+  saveGoalsBodySchema,
   saveWeightsBodySchema,
   setSeasonModeBodySchema,
   suggestAttributesBodySchema,
@@ -28,8 +28,8 @@ export const onboardingRoutes = new Hono<AppEnv>()
     return c.json(await onboarding.saveProfile(c.get("db"), c.get("userId"), body));
   })
   .put("/goals", async (c) => {
-    const body = await parseJson(c, lifeGoalsBodySchema);
-    return c.json(await onboarding.saveGoals(c.get("db"), c.get("userId"), body));
+    const { build, ...goals } = await parseJson(c, saveGoalsBodySchema);
+    return c.json(await onboarding.saveGoals(c.get("db"), c.get("userId"), goals, build));
   })
   .put("/tree", async (c) => {
     const draft = await parseJson(c, treeDraftSchema);
@@ -85,15 +85,16 @@ export const onboardingRoutes = new Hono<AppEnv>()
   .post("/rate", async (c) =>
     c.json(await onboarding.rateInitial(c.get("db"), c.get("llm"), c.get("userId"))),
   )
-  .post("/discovery", requirePremium, async (c) => {
+  .post("/discovery", async (c) => {
     const body = await parseOptionalJson(c, followupMessageBodySchema);
     return c.json(
       await onboarding.continueDiscovery(c.get("db"), c.get("llm"), c.get("userId"), body?.message),
     );
   })
+  // The apps skip through PUT /goals now; phone builds from before that still call this.
   .post("/discovery/skip", async (c) =>
     c.json(await onboarding.skipDiscovery(c.get("db"), c.get("userId"))),
   )
-  .post("/template", requirePremium, async (c) =>
+  .post("/template", async (c) =>
     c.json(await onboarding.draftTemplate(c.get("db"), c.get("llm"), c.get("userId"))),
   );

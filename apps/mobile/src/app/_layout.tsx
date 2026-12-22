@@ -7,7 +7,7 @@ import {
 import { DarkTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useMe } from "@/api/hooks";
 import { OwnScoreProvider } from "@/components/score";
 import { BirthDatePrompt } from "@/components/player/BirthDatePrompt";
@@ -57,11 +57,15 @@ export default function RootLayout() {
 
 function RootStack() {
   const auth = useAuthState();
+  // Only the first load waits. Signing up or in re-checks the session, and going blank for that
+  // would reset the sign-in screen and lose what it was telling the player.
+  const [ready, setReady] = useState(false);
+  if (!auth.loading && !ready) setReady(true);
   useEffect(() => {
-    if (!auth.loading) void SplashScreen.hideAsync();
-  }, [auth.loading]);
+    if (ready) void SplashScreen.hideAsync();
+  }, [ready]);
 
-  if (auth.loading) return null;
+  if (!ready) return null;
   if ("error" in auth && auth.error) return <Unreachable />;
 
   return (

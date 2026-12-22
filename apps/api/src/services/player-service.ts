@@ -122,7 +122,9 @@ export async function ageContext(db: Database, userId: string): Promise<string> 
 export function renderLifeGoals(input: LifeGoals | null): string {
   if (!input || (!input.areas.length && !input.goals.length)) return "Life goals: (not stated)";
   return [
-    input.areas.length ? `Areas they picked: ${input.areas.map(areaName).join(", ")}` : null,
+    input.areas.length
+      ? `Areas that matter to them: ${input.areas.map(areaName).join(", ")}`
+      : null,
     ...GOAL_HORIZONS.map((h) => {
       const goals = input.goals.filter((g) => g.horizon === h);
       const lines = goals.map((g) => `- ${g.text}${g.area ? ` (${areaName(g.area)})` : ""}`);
