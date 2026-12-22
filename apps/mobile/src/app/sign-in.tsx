@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useLocalSearchParams } from "expo-router";
+import * as SecureStore from "expo-secure-store";
+import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { authClient } from "@/api/auth";
@@ -8,10 +10,9 @@ import { colors, fonts, space } from "@/lib/theme";
 
 const MIN_PASSWORD = 8; // the API's Better Auth minimum
 
-// Email links open in a browser, so they land on the website (which signs the browser in);
-// the player then signs in here.
-const VERIFY_CALLBACK = `${WEB_URL}/signin`;
 const RESET_REDIRECT = `${WEB_URL}/reset-password`;
+/** The address waiting to be confirmed, so it's filled in when the link brings them back. */
+const PENDING_EMAIL_KEY = "rlo.pendingEmail";
 
 /** Email + password sign-in and sign-up (DESIGN.md §8.5). Google comes later. */
 export default function SignInScreen() {
@@ -22,6 +23,22 @@ export default function SignInScreen() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Set once a confirmation email is on its way; swaps the form for "check your email". */
+  const [sentTo, setSentTo] = useState<{ email: string; unconfirmed: boolean } | null>(null);
+  const { confirmed } = useLocalSearchParams<{ confirmed?: string }>();
+
+  // Back from the link in the email.
+  useEffect(() => {
+    if (!confirmed) return;
+    setSentTo(null);
+    setMode("signin");
+    setError(null);
+    setNotice("Email confirmed. Sign in to get started.");
+    void SecureStore.getItemAsync(PENDING_EMAIL_KEY).then((saved) => {
+      if (saved) setEmail((current) => current || saved);
+    });
+  }, [confirmed]);
+
   const signingUp = mode === "signup";
   const forgot = mode === "forgot";
 
@@ -29,6 +46,12 @@ export default function SignInScreen() {
     setError(null);
     setNotice(null);
     setMode(next);
+  }
+
+  /** Signing up and signing in unconfirmed both send the link. */
+  function linkSent(unconfirmed: boolean) {
+    void SecureStore.setItemAsync(PENDING_EMAIL_KEY, email);
+    setSentTo({ email, unconfirmed });
   }
 
   async function submit() {
@@ -45,23 +68,42 @@ export default function SignInScreen() {
       }
       return;
     }
+    // No callbackURL: with one, Better Auth opens a browser after signing in. The API points the
+    // app's confirmation links at the page that opens this screen again.
     const result = signingUp
       ? await authClient.signUp.email({
           name: name.trim() || email,
           email,
           password,
-          callbackURL: VERIFY_CALLBACK,
         })
-      : await authClient.signIn.email({ email, password, callbackURL: VERIFY_CALLBACK });
+      : await authClient.signIn.email({ email, password });
     setBusy(false);
     if (result.error?.code === "EMAIL_NOT_VERIFIED") {
-      setNotice(`Confirm your email first. We sent a fresh link to ${email}.`);
+      linkSent(true);
     } else if (result.error) {
       setError(result.error.message ?? "Sign in failed");
     } else if (signingUp) {
-      setMode("signin");
-      setNotice(`Check ${email} for a link to confirm your account, then sign in.`);
+      linkSent(false);
+    } else {
+      void SecureStore.deleteItemAsync(PENDING_EMAIL_KEY);
     }
+  }
+
+  if (sentTo) {
+    return (
+      <CheckEmail
+        {...sentTo}
+        onSignIn={() => {
+          setSentTo(null);
+          switchTo("signin");
+        }}
+        onBack={() => {
+          setSentTo(null);
+          setEmail("");
+          switchTo("signup");
+        }}
+      />
+    );
   }
 
   return (
@@ -129,6 +171,53 @@ export default function SignInScreen() {
   );
 }
 
+/** After sign-up (or an unconfirmed sign-in): the link is in their inbox. */
+function CheckEmail({
+  email,
+  unconfirmed,
+  onSignIn,
+  onBack,
+}: {
+  email: string;
+  unconfirmed: boolean;
+  onSignIn: () => void;
+  onBack: () => void;
+}) {
+  const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
+  const [error, setError] = useState<string | null>(null);
+  const resend = async () => {
+    setState("sending");
+    setError(null);
+    const result = await authClient.sendVerificationEmail({ email });
+    if (result.error) setError(result.error.message ?? "Couldn't send the email");
+    setState(result.error ? "idle" : "sent");
+  };
+  return (
+    <SafeAreaView style={styles.safe}>
+      <View style={styles.container}>
+        <Text accessibilityRole="header" style={styles.title}>
+          Check your email
+        </Text>
+        <Text style={styles.body}>
+          {unconfirmed ? "Confirm your email before signing in. " : ""}We sent a link to{" "}
+          <Text style={styles.address}>{email}</Text>. Tap it and it brings you back here to sign
+          in.
+        </Text>
+        <Muted>Nothing there? Check your spam folder. The link works for 24 hours.</Muted>
+        {error && <Text style={styles.error}>{error}</Text>}
+        <Button
+          title={state === "sent" ? "Sent again" : "Resend link"}
+          onPress={resend}
+          busy={state === "sending"}
+          disabled={state === "sent"}
+        />
+        <Button variant="ghost" title="I've confirmed, sign in" onPress={onSignIn} />
+        <Button variant="ghost" title="Use a different email" onPress={onBack} />
+      </View>
+    </SafeAreaView>
+  );
+}
+
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.court950 },
   container: { flex: 1, justifyContent: "center", padding: space.xl, gap: space.md },
@@ -149,6 +238,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     paddingVertical: 14,
   },
+  body: { color: colors.court100, fontSize: 17, lineHeight: 25 },
+  address: { color: colors.neon },
   error: { color: colors.flare, fontSize: 14 },
   notice: { color: colors.neon, fontSize: 14 },
 });

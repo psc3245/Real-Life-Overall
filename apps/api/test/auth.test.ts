@@ -111,6 +111,35 @@ describe("better-auth mode", () => {
     expect(bad.headers.get("location")).toMatch(/error=INVALID_TOKEN/);
   });
 
+  it("sends links from the iOS app to the page that opens it again", async () => {
+    const { request, emails } = await createAuthApp();
+    const confirmed = `${ORIGIN}/confirmed`;
+    const account = { email: "app@example.com", password: "a-long-password" };
+    const fromApp = (path: string, body: unknown) =>
+      request(path, {
+        method: "POST",
+        headers: { "expo-origin": "rlo://" },
+        body: JSON.stringify(body),
+      });
+    // Signing up, signing in unconfirmed and asking again all send one.
+    await fromApp("/auth/sign-up/email", { ...account, name: "App" });
+    expect((await fromApp("/auth/sign-in/email", account)).status).toBe(403);
+    await fromApp("/auth/send-verification-email", { email: account.email });
+    const links = emails.map((e) => new URL(e.text.match(/https?:\/\/\S+/)![0]));
+    expect(links.map((l) => l.searchParams.get("callbackURL"))).toEqual(Array(3).fill(confirmed));
+
+    const link = links[2]!;
+    const open = await request(link.pathname.replace(/^\/api/, "") + link.search);
+    // Nothing about the account goes in the address.
+    expect(open.headers.get("location")).toBe(confirmed);
+    const signIn = await fromApp("/auth/sign-in/email", account);
+    expect(await signIn.json()).toMatchObject({ redirect: false });
+
+    const query = `token=nope&callbackURL=${encodeURIComponent(confirmed)}`;
+    const bad = await request(`/auth/verify-email?${query}`);
+    expect(bad.headers.get("location")).toBe(`${confirmed}?error=INVALID_TOKEN`);
+  });
+
   it("resets a forgotten password by email and signs out old sessions", async () => {
     const { request, post, signUp, emails, linkFor, clearCookies } = await createAuthApp();
     await signUp("d@example.com");
