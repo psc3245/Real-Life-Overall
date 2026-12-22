@@ -266,12 +266,15 @@ All LLM work lives behind one internal module, `apps/api/src/llm/`, with a **pro
 - uses a **cheap model by default**. Which model each purpose uses is config, not code.
 - uses a **neutral tone** for every user-facing text.
 
-### 5.1 Onboarding: profile, goals, discover, build, scout, rate
-The stages are `profile` → `goals` → `discovery` (Premium) → `tree` → `weights` → `questionnaire` → `followup` → `rating` → `complete`.
-- **Profile and goals** (added 2026-12-21, §5.10). A date of birth and optional background, then a form for life areas and goals. Goals can be skipped; the date of birth can't.
-- **Free accounts** skip the chat: the areas they picked become a starter tree (`starterTree`), each category starting at weight 5, +2 per long-term goal and +1 per short-term goal in it, up to 10.
+### 5.1 Onboarding: profile, goals, build, scout, rate
+The stages are `profile` → `goals` → `discovery` → `tree` → `weights` → `questionnaire` → `followup` → `rating` → `complete`.
+- **Profile** (added 2026-12-21, §5.10). A date of birth and optional background. The date of birth can't be skipped.
 
-0. **Discover** (Premium, added 2026-10-22). A short chat (one question at a time, up to 8) that starts from the goals form: why those goals matter, what they take, and the player's routines. After at least 2 answers the user can ask the scout to **draft a template**: categories (3-7), attributes (2-5 each, sub-attributes only where warranted) and weights, preferring starter templates where they fit, plus a rationale and a priorities summary that feeds every later step. The draft also returns the long- and short-term goals as the chat left them. "Skip, I'll build it myself" goes to the builder with the starter tree from the form.
+0. **Goals: a chat with the scout** (added 2026-10-22; for every account and in place of a separate form since 2026-12-21). One question at a time, up to 8: what the player wants long term and in the next six months, why it matters, what it takes, and the routines around it. `goals` and `discovery` are one step to the player; the first message moves the stage.
+   - **The list.** Every reply also returns the areas and goals heard so far (`heardToGoals` fits them to the form's limits), saved to the session and the Scouting Report and shown beside the chat as "Your goals so far". **Edit** opens the form. What the player corrects stands: the scout gets the current list each turn and is told not to put back what they removed.
+   - **The draft.** After at least 2 answers the player can ask for their tree: categories (3-7), attributes (2-5 each, sub-attributes only where warranted) and weights, preferring starter templates where they fit, plus a rationale and a priorities summary that feeds every later step.
+   - **"I'll do it myself"** opens the same form instead: the areas they pick become a starter tree (`starterTree`), each category at weight 5, +2 per long-term goal and +1 per short-term goal in it, up to 10. It's also the way through when the AI is down or the day's limit is reached.
+   - **Why Free gets it:** this is the first thing a new player does. The chat uses the fast model and the draft is one smart-model call, both inside the Free daily budget. The rest of the scout stays Premium.
 1. **Build the tree.** The user edits the drafted tree (or builds one from templates and custom categories): rename, add sub-attributes (≤ depth 3), describe nodes, remove anything. Optionally the LLM suggests missing attributes for a category.
 2. **Weights.** Prefilled from the template; the user adjusts them (or asks the LLM to re-propose from typed priorities). Below them is an optional introduction to the **Salary Cap** (added 2026-12-21, §7.17): after what matters most, is there anything they'd like less of? A second one covers **cut habits**, for anything they want to quit. It's part of this step, not a stage of its own: it saves as they go, never blocks locking in the weights, and hides when habits are switched off.
 3. **Generate the questionnaire.** The LLM returns a structured form, a set of question objects tied to leaf nodes:
@@ -291,7 +294,7 @@ The stages are `profile` → `goals` → `discovery` (Premium) → `tree` → `w
 - **Questions** (`packages/shared/src/combine.ts`): two hand-written, behavior-anchored `single_choice` questions for every template attribute, each option carrying a fixed score on the calibration rubric below; custom attributes get three generic ones ("days you worked on it in the last two weeks", "compared with a typical adult", a half-weight trend question). Ids are `c1…cN`; a leaf's questions line up with its bank entries by order.
 - **Scoring:** a leaf's rating is the weighted mean of its answers (60 with none), confidence `medium` for template attributes and `low` for custom ones, and the rationale lists the answers. No follow-up chat: submitting goes straight to rating.
 - **Decay** comes from per-category defaults (e.g. Fitness: 3 grace days, 0.25/day; Finance: 14 days, 0.05/day), floored 15 below the start; weekly reviews revise them like the scout's. **Archetype** is rule-based: the top category's noun with the runner-up's modifier ("Cerebral Athlete"), "Two-Way" when they're within 2 points, "Balanced All-Rounder" when three or more are within 4.
-- The scout's AI steps (discovery, the drafted template, attribute and weight suggestions, its questionnaire, follow-up and ratings) are Premium (§8.9). Free accounts go from the goals form to a starter tree instead of the discovery chat.
+- The goals chat and the drafted tree are for everyone. The scout's other AI steps (attribute and weight suggestions, its questionnaire, follow-up and ratings) are Premium (§8.9).
 - **New attributes later** (season setup, accepted tree proposals) are rated by the model for Premium; for Free they start at their parent's current rating (60 without one), with Combine decay.
 
 **Calibration guidance for the prompt.** The prompt must define what the numbers mean, or ratings will cluster at 70–85. The rubric is in §4.8: 25 is the floor, 60 a typical adult of the player's age, 70 clearly above average, 85 the top ~5%, 90 the top ~1% by real-world standards, 95+ elite or professional. Store this rubric as a versioned prompt asset and test it with evals.
@@ -364,7 +367,7 @@ A structured picture of what the player wants out of life, stored as `users.scou
 - **aspirations** (up to 6): long-term goals, in their words (shown as "Long-term goals");
 - **priorities** (up to 10): life areas with importance 1-5, each mapped to the rating node that measures it (by **lineage**, so it survives seasons) or to nothing ("Not in your tree", the main signal for adding a category);
 - **focuses** (up to 5): goals for the next six months (shown that way), and **constraints** (up to 5: schedule, injuries, caregiving).
-Onboarding fills it first (added 2026-12-21): the goals form and the chat write aspirations and focuses, and finishing onboarding maps priorities from the tree's categories. The weekly review rewrites it each week alongside the profile summary. When the player edited it last (`updatedBy: "user"`), the review keeps their entries and only adds. It feeds weight shifts and tree proposals (§4.5) and the coach chat (§5.9), which can add lines to it.
+Onboarding fills it first (added 2026-12-21): the goals chat (or its form) writes aspirations and focuses, and finishing onboarding maps priorities from the tree's categories. The weekly review rewrites it each week alongside the profile summary. When the player edited it last (`updatedBy: "user"`), the review keeps their entries and only adds. It feeds weight shifts and tree proposals (§4.5) and the coach chat (§5.9), which can add lines to it.
 
 
 ### 5.9 The coach chat (added 2026-10-26)
@@ -754,8 +757,8 @@ Four types, stored as `users.role` (the enum gained `premium` and `dev`; `user` 
 
 | Type | Gets |
 |---|---|
-| **Free** (`user`) | Growth seasons only, daily recaps and weekly reviews, the Combine at onboarding (§5.1). A smaller daily AI budget (`LLM_FREE_DAILY_BUDGET_USD`, default $0.25). |
-| **Premium** | Everything: Rating seasons and peeking at the hidden rating in a Growth season, the coach, the AI scout at onboarding, AI report write-ups and suggestions, habit link suggestions. The full budget (`LLM_USER_DAILY_BUDGET_USD`). |
+| **Free** (`user`) | Growth seasons only, daily recaps and weekly reviews, the goals chat and AI-drafted tree, then the Combine, at onboarding (§5.1). A smaller daily AI budget (`LLM_FREE_DAILY_BUDGET_USD`, default $0.25). |
+| **Premium** | Everything: Rating seasons and peeking at the hidden rating in a Growth season, the coach, the AI scout's starting ratings, AI report write-ups and suggestions, habit link suggestions. The full budget (`LLM_USER_DAILY_BUDGET_USD`). |
 | **Dev** | Play testers: lifetime Premium, plus features in testing and bug reports. |
 | **Admin** | Premium plus `/admin` and the debug tools (§8.7). |
 

@@ -63,7 +63,7 @@ export interface OnboardingStateDto {
   season: SeasonDto;
   /** The player's own date of birth and background (DESIGN.md §5.10). */
   profile: PlayerProfileDto;
-  /** Areas and goals from the goals step; null until it's answered. */
+  /** Areas and goals, from the scout's chat or the form; null until there are any. */
   goals: LifeGoals | null;
   priorities: string | null;
   weightRationale: string | null;
@@ -140,9 +140,24 @@ export const MAX_DISCOVERY_TURNS = 8;
 /** User answers needed before a template can be drafted. */
 export const MIN_DISCOVERY_ANSWERS = 2;
 
+const heardGoal = z.object({
+  text: z.string().describe("The goal in their words, one short line"),
+  area: z.string().nullable().describe("The one of `areas` it belongs to, or null"),
+});
+
 export const discoveryOutputSchema = z.object({
   reply: z.string().describe("Your next message: one question, or a short wrap-up when done"),
   done: z.boolean().describe("true once you know enough to draft their rating tree"),
+  areas: z
+    .array(z.string())
+    .describe(
+      "Every area of life they care about so far, at most 7. A starter area's name when it " +
+        "fits, else 1-3 words of their own. [] when none are clear yet",
+    ),
+  longTermGoals: z.array(heardGoal).describe("Every long-term life goal so far, at most 3"),
+  shortTermGoals: z
+    .array(heardGoal)
+    .describe("Every goal for the next six months so far, at most 3"),
 });
 
 const templateLeaf = z.object({

@@ -120,6 +120,16 @@ const goals = {
   ],
 };
 
+/** A chat turn that keeps the goals above. */
+const scoutSays = (reply: string, done = false) =>
+  jsonResult({
+    reply,
+    done,
+    areas: ["Fitness", "Career"],
+    longTermGoals: [{ text: "Run a marathon", area: "Fitness" }],
+    shortTermGoals: [{ text: "Finish a 10k by spring", area: "Fitness" }],
+  });
+
 describe("onboarding with a profile and goals", () => {
   it("asks for a birth date first", async () => {
     const t = await createTestApp();
@@ -141,11 +151,12 @@ describe("onboarding with a profile and goals", () => {
     expect(next.profile.country).toBe("US");
   });
 
-  it("gives free accounts a starter tree from their goals, with no model calls", async () => {
+  it("builds a starter tree from the form, with no model calls", async () => {
     const t = await createTestApp();
     await t.request("/me");
-    await setUser(t, { role: "user" });
-    const state = await body<OnboardingStateDto>(await t.request("/onboarding/goals", put(goals)));
+    const state = await body<OnboardingStateDto>(
+      await t.request("/onboarding/goals", put({ ...goals, build: true })),
+    );
     expect(state.stage).toBe("tree");
     const top = state.nodes.filter((n) => n.depth === 1).map((n) => [n.name, n.weight]);
     expect(top).toEqual([
@@ -163,9 +174,9 @@ describe("onboarding with a profile and goals", () => {
   it("gives the scout the goals, age band and background, never the birth date", async () => {
     const t = await createTestApp({
       doGenerate: [
-        jsonResult({ reply: "Why a marathon?", done: false }),
-        jsonResult({ reply: "And work?", done: false }),
-        jsonResult({ reply: "Thanks.", done: true }),
+        scoutSays("Why a marathon?"),
+        scoutSays("And work?"),
+        scoutSays("Thanks.", true),
         jsonResult({
           categories: [
             {

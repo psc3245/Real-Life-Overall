@@ -73,11 +73,56 @@ export const lifeGoalsBodySchema = z
       goals: v.goals.map((g) => ({ ...g, area: g.area && known.has(g.area) ? g.area : null })),
     };
   });
-export type LifeGoalsBody = z.input<typeof lifeGoalsBodySchema>;
+/** `build` goes straight to the tree, started from the picked areas, instead of the chat. */
+export const saveGoalsBodySchema = z.intersection(
+  lifeGoalsBodySchema,
+  z.object({ build: z.boolean().default(false) }),
+);
+export type LifeGoalsBody = z.input<typeof saveGoalsBodySchema>;
 
 /** "fitness" → "Fitness"; the player's own areas are already names. */
 export const areaName = (area: string): string =>
   CATEGORY_TEMPLATES.find((t) => t.key === area)?.name ?? area;
+
+/** Areas and goals as the scout reports them from the chat: free text, in any amount. */
+export interface HeardGoals {
+  areas: string[];
+  longTermGoals: { text: string; area: string | null }[];
+  shortTermGoals: { text: string; area: string | null }[];
+}
+
+/**
+ * Fits what the scout heard to the same limits as the form: starter areas become their keys,
+ * repeats go, and a goal's area is added to the list when there's room.
+ */
+export function heardToGoals(heard: HeardGoals): LifeGoals {
+  const areas: string[] = [];
+  const read = (raw: string | null): string | null => {
+    const name = raw?.trim().slice(0, MAX_NODE_NAME_LENGTH).trim().toLowerCase();
+    if (!name) return null;
+    const starter = CATEGORY_TEMPLATES.find((t) => t.key === name || t.name.toLowerCase() === name);
+    const own = starter?.key ?? raw!.trim().slice(0, MAX_NODE_NAME_LENGTH).trim();
+    const known = areas.find((a) => areaName(a).toLowerCase() === areaName(own).toLowerCase());
+    if (known) return known;
+    if (areas.length >= MAX_LIFE_AREAS) return null;
+    areas.push(own);
+    return own;
+  };
+  heard.areas.forEach(read);
+  const goals = (list: HeardGoals["longTermGoals"], horizon: GoalHorizon): LifeGoal[] => {
+    const seen = new Set<string>();
+    return list
+      .map((g) => ({ text: g.text.trim().slice(0, MAX_REPORT_LINE).trim(), area: g.area }))
+      .filter(({ text }) => {
+        const key = text.toLowerCase();
+        return key !== "" && !seen.has(key) && seen.add(key);
+      })
+      .slice(0, MAX_GOALS_PER_HORIZON)
+      .map(({ text, area }) => ({ text, horizon, area: read(area) }));
+  };
+  const all = [...goals(heard.longTermGoals, "long"), ...goals(heard.shortTermGoals, "short")];
+  return { areas, goals: all };
+}
 
 export const goalTexts = (goals: LifeGoals | null, horizon: GoalHorizon): string[] =>
   goals?.goals.filter((g) => g.horizon === horizon).map((g) => g.text) ?? [];

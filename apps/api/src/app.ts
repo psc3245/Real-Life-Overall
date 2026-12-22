@@ -98,7 +98,11 @@ export function createApp(makeDeps: DepsFactory) {
     }
     if (err instanceof LlmError) {
       console.error(err, err.cause);
-      return c.json({ error: err.message, retryable: true }, 502);
+      // The details are for the log; players only need to know it can be tried again.
+      return c.json(
+        { error: "The AI isn't answering right now. Try again in a moment.", retryable: true },
+        502,
+      );
     }
     if (err instanceof ZodError) {
       return c.json({ error: "Validation failed", issues: err.issues }, 400);

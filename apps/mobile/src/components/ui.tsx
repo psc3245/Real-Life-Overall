@@ -1,7 +1,17 @@
 import { Link, type Href } from "expo-router";
-import { createContext, useContext, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ReactNode,
+} from "react";
 import {
   ActivityIndicator,
+  Dimensions,
+  Keyboard,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -22,6 +32,11 @@ export const TabRootContext = createContext(false);
 
 /** Lets a drag inside a Screen (reordering exercises) stop the page from scrolling under it. */
 export const ScrollLockContext = createContext<(locked: boolean) => void>(() => undefined);
+
+/** Scrolls the Screen up until a view's bottom edge clears the keyboard (or the screen's end). */
+export const RevealContext = createContext<(view: ComponentRef<typeof View> | null) => void>(
+  () => undefined,
+);
 
 /** A scrolling page with a big 2K-style title and pull to refresh. Insets come from the tab bar. */
 export function Screen({
@@ -51,9 +66,23 @@ export function Screen({
   };
   const insets = useSafeAreaInsets();
   const [locked, setLocked] = useState(false);
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const offset = useRef(0);
+  const reveal = useCallback(
+    (view: ComponentRef<typeof View> | null) =>
+      view?.measureInWindow((_x, y, _width, height) => {
+        const end = Keyboard.metrics()?.screenY ?? Dimensions.get("window").height - insets.bottom;
+        const hidden = y + height + space.md - end;
+        if (hidden > 0) scroller.current?.scrollTo({ y: offset.current + hidden, animated: true });
+      }),
+    [insets.bottom],
+  );
   return (
     <View style={styles.screen}>
       <ScrollView
+        ref={scroller}
+        onScroll={(e) => (offset.current = e.nativeEvent.contentOffset.y)}
+        scrollEventThrottle={16}
         style={styles.screen}
         contentContainerStyle={styles.screenContent}
         contentInsetAdjustmentBehavior="automatic"
@@ -77,7 +106,9 @@ export function Screen({
             {subtitle && <Label>{subtitle}</Label>}
           </View>
         )}
-        <ScrollLockContext.Provider value={setLocked}>{children}</ScrollLockContext.Provider>
+        <ScrollLockContext.Provider value={setLocked}>
+          <RevealContext.Provider value={reveal}>{children}</RevealContext.Provider>
+        </ScrollLockContext.Provider>
       </ScrollView>
       {tabRoot && <View style={[styles.scrim, { height: insets.top }]} />}
     </View>

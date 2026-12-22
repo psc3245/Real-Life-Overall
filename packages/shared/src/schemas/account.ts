@@ -39,7 +39,7 @@ export function premiumTenure(since: string | null, now = new Date()): string | 
 export const PREMIUM_PERKS = [
   "Rating seasons, plus peeking at your rating in a Growth season",
   "The coach: advice from your own data, with one-tap habits and goals",
-  "The AI scout at onboarding: an interview, a drafted tree and tailored questions",
+  "The AI scout's starting ratings: tailored questions, a follow-up chat and suggested weights",
   "AI report write-ups and suggestions",
   "AI suggestions for which attributes a habit builds",
   "A bigger daily AI budget",
