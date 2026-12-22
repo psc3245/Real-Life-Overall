@@ -173,6 +173,9 @@ describe("onboarding", () => {
       ...json({ name: "Fitness" }),
     });
     expect(res.status).toBe(502);
-    expect(await res.json()).toMatchObject({ retryable: true });
+    expect(await res.json()).toEqual({
+      error: "The AI isn't answering right now. Try again in a moment.",
+      retryable: true,
+    });
   });
 });

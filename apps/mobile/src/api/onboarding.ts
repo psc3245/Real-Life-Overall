@@ -46,7 +46,7 @@ export function useSaveProfileStep() {
   });
 }
 
-/** Step 2: life areas and goals. Empty lists skip it. */
+/** Life areas and goals from the form; `build` goes on to the tree instead of the chat. */
 export function useSaveGoals() {
   return useStateMutation((goals: LifeGoalsBody) =>
     api<OnboardingStateDto>("/onboarding/goals", { method: "PUT", body: JSON.stringify(goals) }),
@@ -128,15 +128,11 @@ export function useFinishFollowup() {
   return useStateMutation(() => post("/onboarding/followup/finish")());
 }
 
-/** No message opens the discovery conversation; afterwards each call sends the user's reply. */
+/** No message opens the goals chat; afterwards each call sends the user's reply. */
 export function useDiscovery() {
   return useStateMutation((message: string | undefined) =>
     post("/onboarding/discovery", message === undefined ? undefined : { message })(),
   );
-}
-
-export function useSkipDiscovery() {
-  return useStateMutation(() => post("/onboarding/discovery/skip")());
 }
 
 export function useDraftTemplate() {
