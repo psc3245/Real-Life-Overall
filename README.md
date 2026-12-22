@@ -206,6 +206,13 @@ It builds a release version that talks to this Mac's API (and so the dev databas
 tables up to date, installs it, and runs the API until you press Ctrl-C. Rerun it if the Mac's
 network address changes. `npm run phone -- --prod` puts the normal app back.
 
+To use the app away from the Mac without touching production, point it at staging instead. Staging
+runs whatever is on `development`, so update that branch first if it's behind:
+
+```bash
+npm run phone -- --staging
+```
+
 To go through onboarding again, clear the dev database. Logins and account types are kept; every
 player's data is deleted:
 
