@@ -1,8 +1,8 @@
 import { MAX_CHAT_MESSAGE, type ChatMessageDto } from "@rlo/shared";
-import { useState } from "react";
+import { useContext, useEffect, useRef, useState, type ComponentRef } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { colors, space } from "@/lib/theme";
-import { Button, Field } from "../ui";
+import { Button, Field, RevealContext } from "../ui";
 
 /** Chat bubbles plus a reply box: the discovery and follow-up conversations. */
 export function Chat({
@@ -21,6 +21,17 @@ export function Chat({
   onSend: (message: string, restore: () => void) => void;
 }) {
   const [text, setText] = useState("");
+  const reveal = useContext(RevealContext);
+  const reply = useRef<ComponentRef<typeof View>>(null);
+  const talking = messages.length > 1 || waiting;
+
+  // Keep the newest message and the reply box in view as the chat grows.
+  useEffect(() => {
+    if (!talking) return;
+    const timer = setTimeout(() => reveal(reply.current), 50);
+    return () => clearTimeout(timer);
+  }, [talking, messages.length, waiting, reveal]);
+
   const send = () => {
     const message = text.trim();
     if (!message || waiting) return;
@@ -41,7 +52,7 @@ export function Chat({
           </>
         )}
       </View>
-      <View style={styles.reply}>
+      <View ref={reply} style={styles.reply}>
         <Field
           value={text}
           maxLength={MAX_CHAT_MESSAGE}

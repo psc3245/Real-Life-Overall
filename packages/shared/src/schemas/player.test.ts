@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { countryName } from "../countries";
-import { goalTexts, lifeGoalsBodySchema, starterTree } from "./life-goals";
+import { goalTexts, heardToGoals, lifeGoalsBodySchema, starterTree } from "./life-goals";
 import { ageBand, ageOn, ageStatus, birthDateProblem, parseBackground } from "./player";
 
 describe("age", () => {
@@ -66,6 +66,27 @@ describe("life goals", () => {
     expect(parsed.areas).toEqual(["fitness", "Faith"]);
     expect(parsed.goals.map((g) => g.area)).toEqual(["fitness", null]);
     expect(goalTexts(parsed, "long")).toEqual(["Marathon"]);
+  });
+
+  it("fits what the scout heard to the form's limits", () => {
+    const names = ["Fitness", "Mind", "A", "B", "C", "D", "E", "F"];
+    const heard = heardToGoals({
+      areas: names,
+      longTermGoals: [
+        { text: "Marathon", area: "FITNESS" },
+        { text: "Too many areas", area: "G" },
+        { text: "marathon ", area: null },
+        { text: " ", area: null },
+      ],
+      shortTermGoals: ["1", "2", "3", "4"].map((text) => ({ text, area: null })),
+    });
+    expect(heard.areas).toEqual(["fitness", "mind", "A", "B", "C", "D", "E"]);
+    expect(heard.goals.filter((g) => g.horizon === "long")).toEqual([
+      goal("Marathon", "long", "fitness"),
+      goal("Too many areas", "long"),
+    ]);
+    expect(goalTexts(heard, "short")).toEqual(["1", "2", "3"]);
+    expect(lifeGoalsBodySchema.parse(heard)).toEqual(heard);
   });
 
   it("starts a tree from the areas, heavier where there are goals", () => {

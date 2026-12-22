@@ -30,6 +30,7 @@ import {
   isPremiumRole,
   RATING_TYPICAL,
   goalTexts,
+  heardToGoals,
   MAX_ASPIRATIONS,
   MAX_GOALS_PER_HORIZON,
   MAX_PRIORITIES,
@@ -81,7 +82,7 @@ import { normalizeQuestions, questionnaireSchemaFor, targetQuestionCount } from 
 
 /**
  * The tree and weights stay editable until the questionnaire is generated (structure locks). The
- * goals step can be skipped straight to a tree; the profile step (date of birth) can't.
+ * goals chat can be skipped straight to a tree; the profile step (date of birth) can't.
  */
 function isStructureEditable(session: OnboardingSessionRow): boolean {
   return (
@@ -169,21 +170,23 @@ export async function saveProfile(
 }
 
 /**
- * Step 2: life areas and goals, long and short term. They go in the Scouting Report too. Premium
- * players talk them through with the scout next; free accounts get a starter tree from them.
+ * Life areas and goals from the form, long and short term. They go in the Scouting Report too.
+ * The player either returns to the scout's chat, which picks up from them, or builds the tree
+ * by hand from the areas.
  */
 export async function saveGoals(
   db: Database,
   userId: string,
   goals: LifeGoals,
+  build: boolean,
 ): Promise<OnboardingStateDto> {
-  const { season, session, premium } = await loadSession(db, userId);
+  const { season, session } = await loadSession(db, userId);
   if (session.stage !== "goals" && session.stage !== "discovery") {
     throw conflict("Your goals are set. Change them in your Scouting Report.");
   }
   await reportGoals(db, userId, goalsOf(session), goals);
   await onboardingRepo.update(db, session.id, { goals, stage: "discovery" });
-  if (!premium) await startTree(db, userId, season.id, session.id, goals);
+  if (build) await startTree(db, userId, season.id, session.id, goals);
   return getState(db, userId);
 }
 
@@ -704,8 +707,9 @@ async function rateFromCombine(
 }
 
 /**
- * The discovery conversation. With no messages yet this opens it (no message needed);
- * afterwards each call carries the user's reply. Nothing is saved if the model call fails.
+ * Step 2: the goals conversation. With no messages yet this opens it (no message needed);
+ * afterwards each call carries the user's reply and saves the areas and goals heard so far, which
+ * the player can correct in the form. Nothing is saved if the model call fails.
  */
 export async function continueDiscovery(
   db: Database,
@@ -714,8 +718,11 @@ export async function continueDiscovery(
   message: string | undefined,
 ): Promise<OnboardingStateDto> {
   const { session } = await loadSession(db, userId);
-  if (session.stage !== "discovery") throw conflict("The discovery conversation is over");
+  if (session.stage !== "goals" && session.stage !== "discovery") {
+    throw conflict("The goals conversation is over");
+  }
   const { messages } = discoveryOf(session);
+  const before = goalsOf(session);
   if (messages.length === 0 && message) throw badRequest("The conversation has not started yet");
   if (messages.length > 0 && !message) throw badRequest("A message is required");
 
@@ -732,7 +739,8 @@ export async function continueDiscovery(
         role: "user",
         content: [
           await playerContext(db, userId),
-          renderLifeGoals(goalsOf(session)),
+          `Their list as it stands, before their latest message:\n${renderLifeGoals(before)}`,
+          `Starter areas: ${CATEGORY_TEMPLATES.map((t) => t.name).join(", ")}`,
           discoveryPrompt.opener,
         ].join("\n\n"),
       },
@@ -743,15 +751,22 @@ export async function continueDiscovery(
   const final = [...updated, { role: "assistant" as const, content: output.reply.trim() }];
   const done =
     output.done || final.filter((m) => m.role === "assistant").length >= MAX_DISCOVERY_TURNS;
-  await onboardingRepo.update(db, session.id, { discovery: { messages: final, done } });
+  // The opening question comes before they've said anything, so it can't change their goals.
+  const goals = message ? heardToGoals(output) : before;
+  if (goals && goals !== before) await reportGoals(db, userId, before, goals);
+  await onboardingRepo.update(db, session.id, {
+    stage: "discovery",
+    goals,
+    discovery: { messages: final, done },
+  });
   return getState(db, userId);
 }
 
-/** Leave discovery and build the tree by hand, from the picked areas' starter templates. */
+/** Leave the chat and build the tree by hand, from the picked areas' starter templates. */
 export async function skipDiscovery(db: Database, userId: string): Promise<OnboardingStateDto> {
   const { season, session } = await loadSession(db, userId);
   if (session.stage !== "discovery" && session.stage !== "goals") {
-    throw conflict("The discovery conversation is over");
+    throw conflict("The goals conversation is over");
   }
   await startTree(db, userId, season.id, session.id, goalsOf(session));
   return getState(db, userId);
@@ -786,7 +801,9 @@ export async function draftTemplate(
   userId: string,
 ): Promise<OnboardingStateDto> {
   const { season, session } = await loadSession(db, userId);
-  if (session.stage !== "discovery") throw conflict("The template has already been drafted");
+  if (session.stage !== "goals" && session.stage !== "discovery") {
+    throw conflict("The template has already been drafted");
+  }
   const { messages } = discoveryOf(session);
   const answers = messages.filter((m) => m.role === "user").length;
   if (answers < MIN_DISCOVERY_ANSWERS) {
@@ -811,7 +828,7 @@ export async function draftTemplate(
     promptVersion: templatePrompt.version,
     maxOutputTokens: 8_000,
   });
-  // The conversation may have changed the goals; without any, the form's stand.
+  // The last answers may have changed the goals; without any, the ones on the list stand.
   const before = goalsOf(session);
   const goals = refineGoals(before, output);
   await reportGoals(db, userId, before, goals);

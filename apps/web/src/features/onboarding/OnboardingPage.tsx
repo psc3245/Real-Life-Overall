@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
 import { useOnboarding, useSaveTree } from "../../api/onboarding";
-import { useAccount } from "../../api/account";
-import { DiscoveryChat } from "./DiscoveryChat";
 import { ErrorNote } from "./ErrorNote";
 import { nodesToDraft } from "./draft";
 import { GoalsStep } from "./GoalsStep";
@@ -15,7 +13,7 @@ import { WeightsStep } from "./WeightsStep";
 const STAGE_TO_STEP: Record<string, StepKey> = {
   profile: "profile",
   goals: "goals",
-  discovery: "discover",
+  discovery: "goals",
   tree: "tree",
   weights: "weights",
   questionnaire: "questionnaire",
@@ -28,7 +26,6 @@ const STEP_ORDER = ONBOARDING_STEPS.map((s) => s.key);
 export function OnboardingPage() {
   const onboarding = useOnboarding();
   const saveTree = useSaveTree();
-  const { premium } = useAccount();
   /** Lets the user revisit an earlier step; null follows the server's stage. */
   const [viewing, setViewing] = useState<StepKey | null>(null);
   const stage = onboarding.data?.stage;
@@ -42,15 +39,13 @@ export function OnboardingPage() {
 
   const state = onboarding.data;
   const reached = STAGE_TO_STEP[state.stage] ?? "tree";
-  // You, goals and discovery close when the tree is started, and once questions exist the build and weights lock too.
+  // You and goals close when the tree is started, and once questions exist the build and weights lock too.
   const firstOpen = state.questionnaire
     ? STEP_ORDER.indexOf("questionnaire")
-    : STEP_ORDER.indexOf(reached) <= STEP_ORDER.indexOf("discover")
+    : STEP_ORDER.indexOf(reached) <= STEP_ORDER.indexOf("goals")
       ? 0
       : STEP_ORDER.indexOf("tree");
   const reachable = STEP_ORDER.slice(firstOpen, STEP_ORDER.indexOf(reached) + 1);
-  // The interview is Premium; free accounts go from goals to the tree.
-  const steps = STEP_ORDER.filter((s) => s !== "discover" || premium || reached === s);
   const step = viewing && reachable.includes(viewing) ? viewing : reached;
 
   return (
@@ -60,12 +55,11 @@ export function OnboardingPage() {
         <h1 className="font-display text-4xl font-bold uppercase md:text-5xl">
           Create your player
         </h1>
-        <StepIndicator steps={steps} current={step} reachable={reachable} onSelect={setViewing} />
+        <StepIndicator current={step} reachable={reachable} onSelect={setViewing} />
       </header>
 
       {step === "profile" && <ProfileStep state={state} onSaved={() => setViewing(null)} />}
-      {step === "goals" && <GoalsStep state={state} onSaved={() => setViewing(null)} />}
-      {step === "discover" && <DiscoveryChat state={state} />}
+      {step === "goals" && <GoalsStep state={state} onDone={() => setViewing(null)} />}
       {step === "tree" && state.templateRationale && (
         <p className="rounded-xl border border-neon/30 bg-neon/5 p-4 text-sm text-court-300">
           <span className="font-display uppercase tracking-wider text-neon">Drafted for you. </span>

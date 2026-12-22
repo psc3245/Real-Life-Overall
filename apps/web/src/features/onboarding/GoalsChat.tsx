@@ -1,11 +1,11 @@
 import { MAX_CHAT_MESSAGE, MIN_DISCOVERY_ANSWERS, type OnboardingStateDto } from "@rlo/shared";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useDiscovery, useDraftTemplate, useSkipDiscovery } from "../../api/onboarding";
+import { useDiscovery, useDraftTemplate } from "../../api/onboarding";
 import { Button } from "../../components/Button";
 import { ErrorNote } from "./ErrorNote";
 import { useTalk } from "../../lib/talk";
-import { useAccount } from "../../api/account";
-import { PremiumBadge } from "../../components/Premium";
+import type { GoalsFormMode } from "./GoalsForm";
+import { GoalsList } from "./GoalsList";
 
 const DRAFTING = [
   "Reading your conversation…",
@@ -13,52 +13,27 @@ const DRAFTING = [
   "Weighing what matters…",
 ];
 
-/**
- * Step 3: get to know the player, then let the scout draft their rating tree. The scout is
- * Premium (DESIGN.md §8.9); free accounts build from templates.
- */
-export function DiscoveryChat({ state }: { state: OnboardingStateDto }) {
-  const { premium } = useAccount();
-  return premium ? <ScoutDiscovery state={state} /> : <BuildYourself />;
-}
-
-function BuildYourself() {
-  const skip = useSkipDiscovery();
-  return (
-    <div className="rounded-xl border border-court-700 bg-court-900/70 p-8 text-center">
-      <p className="font-display text-3xl uppercase tracking-wider text-neon">Build your roster</p>
-      <p className="mx-auto mt-3 max-w-lg text-court-300">
-        Pick the parts of life you want rated from the starter categories, or add your own. Then the
-        Combine, a set of quick standard questions, sets your starting ratings.
-      </p>
-      <p className="mx-auto mt-3 max-w-lg text-sm text-court-500">
-        <PremiumBadge className="mr-1.5" />
-        The AI scout can also interview you and draft a tree for you.
-      </p>
-      <div className="mt-6 flex justify-center">
-        <Button variant="primary" disabled={skip.isPending} onClick={() => skip.mutate()}>
-          Start building
-        </Button>
-      </div>
-      <div className="mt-4 flex justify-center">
-        <ErrorNote error={skip.error} />
-      </div>
-    </div>
-  );
-}
-
-function ScoutDiscovery({ state }: { state: OnboardingStateDto }) {
+/** The scout asks what they want and why, keeps a list of it, then drafts their rating tree. */
+export function GoalsChat({
+  state,
+  onForm,
+  onDrafted,
+}: {
+  state: OnboardingStateDto;
+  /** Opens the form: to correct the list, or to build by hand instead. */
+  onForm: (mode: GoalsFormMode) => void;
+  onDrafted: () => void;
+}) {
   const talk = useTalk();
   const chat = useDiscovery();
   const draft = useDraftTemplate();
-  const skip = useSkipDiscovery();
   const [text, setText] = useState("");
   const [line, setLine] = useState(0);
   const opened = useRef(false);
   const bottom = useRef<HTMLDivElement>(null);
   const { messages, done } = state.discovery;
   const answers = messages.filter((m) => m.role === "user").length;
-  const busy = chat.isPending || draft.isPending || skip.isPending;
+  const busy = chat.isPending || draft.isPending;
 
   // Open the conversation once (StrictMode mounts effects twice in dev).
   useEffect(() => {
@@ -89,8 +64,8 @@ function ScoutDiscovery({ state }: { state: OnboardingStateDto }) {
   return (
     <div className="space-y-6">
       <p className="text-court-300">
-        A short conversation so {talk.scout} understands your goals and why they matter. Then it
-        drafts your rating tree for you to edit.
+        Tell {talk.scout} what you want, long term and in the next six months. Your goals decide
+        what gets measured and how much it counts. Then it drafts your rating tree for you to edit.
       </p>
       <div className="space-y-3" aria-live="polite">
         {messages.map((m, i) => (
@@ -149,9 +124,11 @@ function ScoutDiscovery({ state }: { state: OnboardingStateDto }) {
         </form>
       )}
 
+      <GoalsList goals={state.goals} disabled={busy} onEdit={() => onForm("edit")} />
+
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-court-800 pt-4">
-        <Button variant="ghost" disabled={busy} onClick={() => skip.mutate()}>
-          Skip, I'll build it myself
+        <Button variant="ghost" disabled={busy} onClick={() => onForm("build")}>
+          I'll do it myself
         </Button>
         <div className="flex items-center gap-3">
           {answers < MIN_DISCOVERY_ANSWERS && (
@@ -163,16 +140,16 @@ function ScoutDiscovery({ state }: { state: OnboardingStateDto }) {
             variant={done ? "primary" : "secondary"}
             className={done ? "px-6 py-3 text-base" : ""}
             disabled={answers < MIN_DISCOVERY_ANSWERS || busy}
-            onClick={() => draft.mutate()}
+            onClick={() => draft.mutate(undefined, { onSuccess: onDrafted })}
           >
-            {draft.isPending ? DRAFTING[line] : "Build my template"}
+            {draft.isPending ? DRAFTING[line] : "Draft my tree"}
           </Button>
         </div>
       </div>
       {draft.isPending && (
         <p className="text-right text-sm text-court-500">This can take up to a minute.</p>
       )}
-      <ErrorNote error={draft.error ?? skip.error} />
+      <ErrorNote error={draft.error} />
     </div>
   );
 }
