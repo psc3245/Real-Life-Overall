@@ -1,4 +1,5 @@
 import type { OnboardingStateDto } from "@rlo/shared";
+import { seasons } from "../src/db/schema";
 import { createTestApp, jsonResult, toolCallResult } from "./helpers";
 
 type Response = ReturnType<typeof jsonResult> | ReturnType<typeof toolCallResult>;
@@ -48,8 +49,12 @@ export const standardRatings = jsonResult({
 
 export const json = (body: unknown) => ({ body: JSON.stringify(body) });
 
-/** A test app whose dev user has finished onboarding; `responses` queue after onboarding's. */
-export async function createRatedApp(responses: Response[] = []) {
+/**
+ * A test app whose dev user has finished onboarding; `responses` queue after onboarding's. The
+ * season counts as a full one, so tests don't change in a month's last days; `keepPreseason`
+ * leaves it as onboarding set it.
+ */
+export async function createRatedApp(responses: Response[] = [], { keepPreseason = false } = {}) {
   const t = await createTestApp({ doGenerate: [questionnaire, standardRatings, ...responses] });
   await t.request("/onboarding/tree", { method: "PUT", ...json(standardTree) });
   const state = (await (await t.request("/onboarding")).json()) as OnboardingStateDto;
@@ -65,6 +70,7 @@ export async function createRatedApp(responses: Response[] = []) {
     await t.request("/onboarding/rate", { method: "POST" })
   ).json()) as OnboardingStateDto;
   if (done.stage !== "complete") throw new Error(`Onboarding did not complete: ${done.stage}`);
+  if (!keepPreseason) await t.db.update(seasons).set({ preseason: false });
   const nodeId = (name: string) => done.nodes.find((n) => n.name === name)!.id;
   return { ...t, nodeId };
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "seasons" ADD COLUMN "preseason" boolean DEFAULT false NOT NULL;

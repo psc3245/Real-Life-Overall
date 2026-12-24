@@ -112,6 +112,8 @@ export const seasons = pgTable(
     finalSnapshot: jsonb(),
     /** Seasons started by rollover can have their tree edited until this date. */
     setupEndsOn: date(),
+    /** First rated in the season's last days, so it's off the record (DESIGN.md §7.1). */
+    preseason: boolean().notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

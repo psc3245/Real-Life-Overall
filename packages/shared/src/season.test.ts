@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { isValidTimeZone, localDateIn, seasonForDate } from "./season";
+import {
+  isPreseason,
+  isValidTimeZone,
+  localDateIn,
+  seasonForDate,
+  seasonName,
+  seasonTitle,
+  tipOff,
+} from "./season";
 
 describe("seasonForDate", () => {
   it("maps dates before monthly seasons to calendar quarters", () => {
@@ -38,5 +46,20 @@ describe("localDateIn", () => {
   it("validates timezones", () => {
     expect(isValidTimeZone("America/Chicago")).toBe(true);
     expect(isValidTimeZone("Mars/Base")).toBe(false);
+  });
+});
+
+describe("preseason", () => {
+  it("covers a season's last 5 days", () => {
+    const december = seasonForDate("2026-12-10");
+    expect(isPreseason("2026-12-26", december)).toBe(false);
+    expect(isPreseason("2026-12-27", december)).toBe(true);
+    expect(isPreseason("2026-12-31", december)).toBe(true);
+  });
+  it("names the season and counts down to the next one", () => {
+    expect(seasonName({ label: "2026-12", preseason: true })).toBe("Preseason");
+    expect(seasonTitle({ label: "2026-12", preseason: false })).toBe("Season 2026-12");
+    expect(tipOff("2026-12-31", "2026-12-29")).toBe("Season 2027-01 tips off in 3 days");
+    expect(tipOff("2026-12-31", "2026-12-31")).toBe("Season 2027-01 tips off tomorrow");
   });
 });

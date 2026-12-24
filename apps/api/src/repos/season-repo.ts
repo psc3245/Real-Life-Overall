@@ -1,5 +1,5 @@
 import type { SeasonDto, SeasonMode } from "@rlo/shared";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, ne } from "drizzle-orm";
 import { seasons as seasonsTable, users, type seasonStatus } from "../db/schema";
 import type { Executor } from "../db/client";
 import { seasons } from "../db/schema";
@@ -11,6 +11,7 @@ const seasonColumns = {
   endsOn: seasons.endsOn,
   status: seasons.status,
   mode: seasons.mode,
+  preseason: seasons.preseason,
 };
 
 export async function findLatest(db: Executor, userId: string): Promise<SeasonDto | null> {
@@ -38,6 +39,36 @@ export async function findOrCreate(
     .onConflictDoNothing({ target: [seasons.userId, seasons.label] });
   const rows = await db.select(seasonColumns).from(seasons).where(byLabel);
   return rows[0]!;
+}
+
+/**
+ * Moves an onboarding that's still in "setup" from an earlier period into `period`. The season
+ * row keeps its id, so its session, tree and answers come along. Does nothing for players who
+ * already have a season for `period`, or none in setup.
+ */
+export async function moveSetupTo(
+  db: Executor,
+  userId: string,
+  period: { label: string; startsOn: string; endsOn: string },
+): Promise<void> {
+  const mine = await db
+    .select({ id: seasons.id, label: seasons.label, status: seasons.status })
+    .from(seasons)
+    .where(eq(seasons.userId, userId))
+    .orderBy(desc(seasons.startsOn));
+  if (mine.some((s) => s.label === period.label)) return;
+  const unfinished = mine.find((s) => s.status === "setup");
+  if (!unfinished) return;
+  await db
+    .update(seasons)
+    .set({ label: period.label, startsOn: period.startsOn, endsOn: period.endsOn })
+    .where(
+      and(
+        eq(seasons.id, unfinished.id),
+        eq(seasons.status, "setup"),
+        ne(seasons.label, period.label),
+      ),
+    );
 }
 
 export async function findLatestActive(db: Executor, userId: string): Promise<SeasonDto | null> {
@@ -68,6 +99,7 @@ export async function update(
     archetypeDescription?: string | null;
     finalSnapshot?: unknown;
     setupEndsOn?: string | null;
+    preseason?: boolean;
   },
 ): Promise<void> {
   await db.update(seasons).set(changes).where(eq(seasons.id, id));
