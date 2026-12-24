@@ -1,3 +1,4 @@
+import { seasonName } from "@rlo/shared";
 import { Link } from "react-router";
 import { useRatings } from "../../api/ratings";
 import { useSeasonCards } from "../../api/seasons";
@@ -23,7 +24,7 @@ export function HistoryPage() {
       ? [
           {
             id: live.season.id,
-            label: live.season.label,
+            label: seasonName(live.season),
             dates: seasonDates(live.season.startsOn, live.season.endsOn),
             mode: live.season.mode,
             overall: root?.value ?? null,

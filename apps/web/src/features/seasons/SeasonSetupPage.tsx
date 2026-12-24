@@ -37,7 +37,12 @@ export function SeasonSetupPage() {
         <p className="text-sm uppercase tracking-[0.3em] text-neon">Season {setup.data.label}</p>
         <h1 className="font-display text-4xl font-bold uppercase md:text-5xl">Season setup</h1>
         <p className="mt-2 max-w-2xl text-court-300">
-          Your ratings carried over{setup.data.previous ? ` from ${setup.data.previous.label}` : ""}
+          Your ratings carried over
+          {setup.data.first
+            ? " from preseason"
+            : setup.data.previous
+              ? ` from ${setup.data.previous.label}`
+              : ""}
           . Rename, add, move or remove categories and attributes until {setup.data.setupEndsOn}.
           New attributes get starting ratings from {talk.scout}; removed ones keep their history.
         </p>

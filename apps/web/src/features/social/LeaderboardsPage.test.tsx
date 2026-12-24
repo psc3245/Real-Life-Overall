@@ -58,6 +58,7 @@ describe("LeaderboardsPage", () => {
           ? [entry("devon", 1, 71)]
           : [entry("maya", 1, 69.3, { provisional: true }), entry("me", 2, 57.5, { isMe: true })],
         me: global ? null : entry("me", 2, 57.5, { isMe: true }),
+        preseasonEndsOn: null,
         globalStatus: status,
       };
       return data;
@@ -74,6 +75,24 @@ describe("LeaderboardsPage", () => {
     expect(rows[0]).toHaveTextContent("Provisional");
     expect(rows[1]).toHaveTextContent("You");
     expect(mockedApi).toHaveBeenCalledWith("/leaderboards?scope=friends&board=overall");
+  });
+
+  it("says when a preseason player joins the boards", async () => {
+    mockedApi.mockResolvedValue({
+      scope: "friends",
+      mode: "growth",
+      myMode: "growth",
+      board: "overall",
+      seasonLabel: "2026-12",
+      entries: [],
+      me: null,
+      preseasonEndsOn: "2026-12-31",
+      globalStatus: status,
+    } satisfies LeaderboardDto);
+    renderPage();
+    expect(await screen.findByText(/You're in preseason/)).toHaveTextContent(
+      "You join them when Season 2027-01 starts on Jan 1.",
+    );
   });
 
   it("explains what keeps you off the global board", async () => {

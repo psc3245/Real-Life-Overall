@@ -1,12 +1,14 @@
 import {
   LEADERBOARD_BOARDS,
   LEADERBOARD_MIN_RECAPPED_DAYS,
+  nextSeason,
   SEASON_MODES,
   type LeaderboardDto,
   type LeaderboardEntryDto,
   type LeaderboardScope,
   type SeasonMode,
 } from "@rlo/shared";
+import { shortDate } from "@/lib/format";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -72,7 +74,15 @@ function LeaderboardsScreen() {
       <ErrorNote error={leaderboard.error} onRetry={() => void leaderboard.refetch()} />
       {leaderboard.data && (
         <>
-          {leaderboard.data.myMode && leaderboard.data.myMode !== leaderboard.data.mode ? (
+          {leaderboard.data.preseasonEndsOn ? (
+            <Card>
+              <Muted>
+                You&apos;re in preseason, so you&apos;re not on the boards yet. You join them when
+                Season {nextSeason(leaderboard.data.preseasonEndsOn).label} starts on{" "}
+                {shortDate(nextSeason(leaderboard.data.preseasonEndsOn).startsOn)}.
+              </Muted>
+            </Card>
+          ) : leaderboard.data.myMode && leaderboard.data.myMode !== leaderboard.data.mode ? (
             <Card style={{ gap: space.xs }}>
               <Muted>
                 You&apos;re playing {modeName(talk, leaderboard.data.myMode)} this season, so you
@@ -94,6 +104,8 @@ function LeaderboardsScreen() {
 }
 
 function Board({ data }: { data: LeaderboardDto }) {
+  // The preseason note above already says why this is empty.
+  if (!data.entries.length && data.preseasonEndsOn) return null;
   if (!data.entries.length) {
     return (
       <Card>

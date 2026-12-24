@@ -1,10 +1,28 @@
+import { localDateIn, tipOff, type SeasonDto } from "@rlo/shared";
 import { Link, router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useMe } from "@/api/hooks";
 import { useSeasonCards, useSeasonSetup } from "@/api/seasons";
 import { colors, fonts, space } from "@/lib/theme";
 import { OvrBadge } from "./ratings";
 import { formatScore, seasonCardScores } from "./score";
 import { Button, Card, Label, Muted, TextLink } from "./ui";
+
+/** A late joiner's days before their first full season (DESIGN.md §7.1). */
+export function PreseasonBanner({ season }: { season: SeasonDto }) {
+  const me = useMe();
+  if (!season.preseason) return null;
+  const today = localDateIn(me.data?.timezone ?? "UTC");
+  return (
+    <Card style={styles.banner}>
+      <Text style={{ color: colors.court300, fontSize: 14, lineHeight: 20 }}>
+        <Text style={styles.bannerTitle}>Preseason: {tipOff(season.endsOn, today)}. </Text>
+        Everything you log counts toward your rating, but not toward the leaderboards. Your ratings
+        carry over when the season starts.
+      </Text>
+    </Card>
+  );
+}
 
 /** Shown while a freshly rolled season can still be reshaped. */
 export function NewSeasonBanner() {
@@ -13,7 +31,11 @@ export function NewSeasonBanner() {
   return (
     <Card style={styles.banner}>
       <Text style={{ color: colors.court100, fontSize: 14, lineHeight: 20 }}>
-        <Text style={styles.bannerTitle}>Season {setup.data.label} has begun. </Text>
+        <Text style={styles.bannerTitle}>
+          {setup.data.first
+            ? `Your first season has begun: ${setup.data.label}. `
+            : `Season ${setup.data.label} has begun. `}
+        </Text>
         <Text style={{ color: colors.court300 }}>
           Your ratings carried over. You can reshape your categories and pick how the season is
           scored until {setup.data.setupEndsOn}.

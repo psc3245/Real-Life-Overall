@@ -1,4 +1,4 @@
-import type { RatingsDto } from "@rlo/shared";
+import { seasonName, type RatingsDto } from "@rlo/shared";
 import type { Database } from "../db/client";
 import * as cardRepo from "../repos/card-repo";
 import * as recapRepo from "../repos/recap-repo";
@@ -7,7 +7,7 @@ import * as recapRepo from "../repos/recap-repo";
  * Writes the shareable slice of freshly computed ratings to `player_cards`. Only the top of the
  * tree goes in: Overall, archetype and category values, as both rating and growth so either
  * board can rank the player, plus stat levels in a Souls season. Players without a rating get no
- * card.
+ * card. A preseason card is labeled "Preseason", which matches no season's boards (DESIGN.md §7.1).
  */
 export async function syncCard(
   db: Database,
@@ -31,7 +31,7 @@ export async function syncCard(
   await cardRepo.upsert(db, {
     userId,
     seasonId: ratings.season.id,
-    seasonLabel: ratings.season.label,
+    seasonLabel: seasonName(ratings.season),
     mode: ratings.season.mode,
     overall: root.rating,
     growth: growth.get(root.id) ?? 0,

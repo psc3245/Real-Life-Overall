@@ -1,3 +1,4 @@
+import { seasonTitle } from "@rlo/shared";
 import { useState } from "react";
 import { KeyboardAvoidingView, ScrollView, StyleSheet, Text } from "react-native";
 import { useOnboarding, useSaveTree } from "@/api/onboarding";
@@ -70,7 +71,7 @@ export default function OnboardingScreen() {
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }} keyboardVerticalOffset={100}>
       <Screen
         key={step === "goals" ? `goals-${goalsForm}` : step}
-        eyebrow={`Season ${state.season.label}`}
+        eyebrow={seasonTitle(state.season)}
         title="Create your player"
       >
         <ScrollView

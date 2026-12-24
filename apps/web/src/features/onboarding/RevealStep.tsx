@@ -7,6 +7,7 @@ import { useRateInitial, useRatings } from "../../api/ratings";
 import { Button } from "../../components/Button";
 import { OvrBadge } from "../../components/OvrBadge";
 import { StatBar } from "../../components/StatBar";
+import { PreseasonBanner } from "../ratings/SeasonSections";
 import { ErrorNote } from "./ErrorNote";
 import { ModePicker } from "../seasons/ModePicker";
 import { useShowRatings } from "../../components/score";
@@ -49,7 +50,9 @@ function ReadyToRate({ state }: { state: OnboardingStateDto }) {
       </p>
       <div className="mx-auto mt-6 max-w-2xl space-y-2 text-left">
         <p className="text-center text-sm uppercase tracking-wider text-court-300">
-          How should your season be scored?
+          {state.season.preseason
+            ? "How should your preseason be scored?"
+            : "How should your season be scored?"}
         </p>
         <ModePicker
           value={state.season.mode}
@@ -116,6 +119,11 @@ function Reveal() {
           mode={asRatings ? "rating" : "growth"}
         />
       </div>
+      {ratings.data.season.preseason && (
+        <div className="reveal-in mt-4 max-w-md" style={{ animationDelay: "2200ms" }}>
+          <PreseasonBanner season={ratings.data.season} />
+        </div>
+      )}
       {growth && (
         <div
           className="reveal-in mt-4 max-w-md text-sm text-court-300"
@@ -123,7 +131,8 @@ function Reveal() {
         >
           <p>
             You're playing {talk.growthMode}: everyone starts at +0 and every point you gain this
-            season counts. Your scouting ratings keep running underneath, visible only to you
+            {ratings.data.season.preseason ? " preseason" : " season"} counts. Your scouting ratings
+            keep running underneath, visible only to you
             {premium ? "." : " on Premium."}
           </p>
           {premium && (

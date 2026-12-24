@@ -13,6 +13,7 @@ import {
   RATING_MIN,
   RATING_TYPICAL,
   SEASON_SETUP_DAYS,
+  seasonName,
   seasonForDate,
   type SeasonCardDto,
   type SeasonDto,
@@ -62,7 +63,7 @@ function toCard(row: Awaited<ReturnType<typeof seasonRepo.findArchived>>[number]
  * (DESIGN.md §7.1): the old season is frozen into a season card, and the new one starts with
  * the same tree (same lineages), weights, decay rules, goals and mode, and ratings carried over
  * as recalibration events (growth starts again from 0). Safe to call on every request; returns
- * the active season.
+ * the active season. A preseason rolls the same way, but gets no season card (§7.1).
  */
 export async function ensureCurrentSeason(db: Database, userId: string): Promise<SeasonDto | null> {
   const active = await seasonRepo.findLatestActive(db, userId);
@@ -173,7 +174,7 @@ export async function ensureCurrentSeason(db: Database, userId: string): Promise
           seasonId: next.id,
           delta: leafValues.get(id)!,
           source: "recalibration" as const,
-          reason: `Carried over from ${active.label}.`,
+          reason: `Carried over from ${active.preseason ? "preseason" : active.label}.`,
         })),
     );
     const session = await onboardingRepo.findOrCreate(tx, userId, next.id);
@@ -184,7 +185,8 @@ export async function ensureCurrentSeason(db: Database, userId: string): Promise
 
 export async function listSeasonCards(db: Database, userId: string): Promise<SeasonCardDto[]> {
   await ensureCurrentSeason(db, userId);
-  return (await seasonRepo.findArchived(db, userId)).map(toCard);
+  // A preseason is off the record.
+  return (await seasonRepo.findArchived(db, userId)).filter((s) => !s.preseason).map(toCard);
 }
 
 export async function getSeasonSetup(db: Database, userId: string): Promise<SeasonSetupDto> {
@@ -204,7 +206,8 @@ export async function getSeasonSetup(db: Database, userId: string): Promise<Seas
     modeEditable: editable,
     setupEndsOn,
     editable,
-    previous: archived[0] ? toCard(archived[0]) : null,
+    first: archived[0]?.preseason ?? false,
+    previous: archived[0] && !archived[0].preseason ? toCard(archived[0]) : null,
   };
 }
 
@@ -356,7 +359,7 @@ async function rateLeavesWithModel(
     userRepo.findProfileSummary(db, userId),
     seasonRepo.findArchived(db, userId),
   ]);
-  const last = archived[0] ? toCard(archived[0]) : null;
+  const last = archived[0] ? { ...toCard(archived[0]), label: seasonName(archived[0]) } : null;
   const output = await llm.generateStructured({
     purpose: "season.newLeaves",
     userId,

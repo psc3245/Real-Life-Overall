@@ -1,5 +1,5 @@
 import type { OnboardingStateDto } from "@rlo/shared";
-import { leafIds } from "@rlo/shared";
+import { leafIds, nextSeason } from "@rlo/shared";
 import { useGenerateQuestionnaire } from "../../api/onboarding";
 import { Button } from "../../components/Button";
 import { ErrorNote } from "./ErrorNote";
@@ -46,7 +46,9 @@ function ScoutingIntro({
           your {attributes} attributes. Answers save as you go.
         </p>
         <p className="mx-auto mt-2 max-w-lg text-sm text-court-500">
-          Starting locks your build and weights for Season {state.season.label}.
+          {state.season.preseason
+            ? `Starting locks your build and weights until Season ${nextSeason(state.season.endsOn).label} starts, when you can change them.`
+            : `Starting locks your build and weights for Season ${state.season.label}.`}
         </p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">

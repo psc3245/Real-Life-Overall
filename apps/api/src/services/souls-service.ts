@@ -162,7 +162,8 @@ async function earlierSeasons(db: Database, userId: string, season: SeasonDto) {
     (s) => s.startsOn < season.startsOn,
   );
   let cycle = 0;
-  while (before[cycle]?.mode === "souls") cycle++;
+  // A preseason hands its levels and souls on, but it isn't a cycle (DESIGN.md §7.1).
+  while (before[cycle]?.mode === "souls" && !before[cycle]!.preseason) cycle++;
   return { previous: before[0], cycle };
 }
 

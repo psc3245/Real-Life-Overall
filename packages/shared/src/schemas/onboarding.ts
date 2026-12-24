@@ -43,6 +43,8 @@ export interface SeasonDto {
   endsOn: string;
   status: "setup" | "active" | "archived";
   mode: SeasonMode;
+  /** The days before a late joiner's first full season: off the record (DESIGN.md §7.1). */
+  preseason: boolean;
 }
 
 /**

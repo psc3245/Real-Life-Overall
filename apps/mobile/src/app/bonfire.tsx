@@ -2,6 +2,7 @@ import {
   BOSS_SOULS_BASE,
   DEATH_CAUSE_LABELS,
   formatSouls,
+  seasonName,
   SOFT_CAPS,
   SOULS_PER_HABIT,
   SOULS_PER_POINT,
@@ -61,7 +62,9 @@ export default function BonfireScreen() {
   return (
     <ScoreProvider mode="souls" values={[]}>
       <Screen
-        eyebrow={data.cycle > 0 ? `NG+${data.cycle > 1 ? data.cycle : ""}` : data.season.label}
+        eyebrow={
+          data.cycle > 0 ? `NG+${data.cycle > 1 ? data.cycle : ""}` : seasonName(data.season)
+        }
         title={talk.souls.bonfire}
         subtitle={`${talk.souls.bonfireTagline}.`}
         onRefresh={() => souls.refetch()}
