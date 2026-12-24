@@ -83,7 +83,13 @@ export function TodayPage() {
     habits: <HabitsCard day={d} hideDone={t.hideDoneHabits} />,
     salaryCap: <CapCard />,
     cuts: <CutCard />,
-    rating: ratings.data && <RatingCard nodes={ratings.data.nodes} movers={t.moversShown} />,
+    rating: ratings.data && (
+      <RatingCard
+        nodes={ratings.data.nodes}
+        preseason={ratings.data.season?.preseason ?? false}
+        movers={t.moversShown}
+      />
+    ),
     goals: <GoalsCard day={d} limit={t.goalsShown} />,
     journal: <JournalCard day={d} />,
     training: <TrainingCard day={d} />,
@@ -340,7 +346,15 @@ function HabitsCard({ day, hideDone }: { day: DayDto; hideDone: boolean }) {
   );
 }
 
-function RatingCard({ nodes, movers: moverCount }: { nodes: RatedNodeDto[]; movers: number }) {
+function RatingCard({
+  nodes,
+  preseason,
+  movers: moverCount,
+}: {
+  nodes: RatedNodeDto[];
+  preseason: boolean;
+  movers: number;
+}) {
   const talk = useTalk();
   const { mode } = useScore();
   const root = nodes.find((n) => n.parentId === null);
@@ -355,7 +369,7 @@ function RatingCard({ nodes, movers: moverCount }: { nodes: RatedNodeDto[]; move
     <Card
       title={
         mode === "growth"
-          ? `Your ${talk.growthMode} season`
+          ? `Your ${talk.growthMode} ${preseason ? "preseason" : "season"}`
           : `Your ${talk.nav.rating.toLowerCase()}`
       }
       action={

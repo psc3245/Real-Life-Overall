@@ -86,6 +86,7 @@ export interface PublicCardDto {
   mode: SeasonMode;
   overall: number;
   archetype: string | null;
+  /** The season's label, or `PRESEASON_LABEL`. */
   seasonLabel: string;
   categories: PublicCategoryDto[];
   /** Growth on every card, so compare can line up players across modes. */
@@ -246,6 +247,8 @@ export interface LeaderboardDto {
   entries: LeaderboardEntryDto[];
   /** Your row, even when it's outside the top of the board (null if you're not on it). */
   me: LeaderboardEntryDto | null;
+  /** Set while you're in preseason, which ranks nowhere: the day it ends (DESIGN.md §7.1). */
+  preseasonEndsOn: string | null;
   /** Why you're not on the global board, if you aren't. */
   globalStatus: {
     optedIn: boolean;

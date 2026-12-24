@@ -99,6 +99,7 @@ export async function getSeasonDetail(
     startsOn: season.startsOn,
     endsOn: season.endsOn,
     current,
+    preseason: season.preseason,
     mode: season.mode,
     through,
     archetype: season.archetype ?? snapshot?.archetype ?? null,

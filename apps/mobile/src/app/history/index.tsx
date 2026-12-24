@@ -1,3 +1,4 @@
+import { seasonName } from "@rlo/shared";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRatings } from "@/api/ratings";
@@ -30,7 +31,7 @@ function HistoryScreen() {
       ? [
           {
             id: live.season.id,
-            label: live.season.label,
+            label: seasonName(live.season),
             dates: seasonDates(live.season.startsOn, live.season.endsOn),
             mode: live.season.mode,
             overall: root?.value ?? null,

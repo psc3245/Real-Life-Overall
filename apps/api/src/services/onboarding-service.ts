@@ -20,6 +20,7 @@ import {
   IMPORTANCE_MIN,
   localDateIn,
   MAX_NODE_NAME_LENGTH,
+  isPreseason,
   seasonForDate,
   weightSuggestionOutputSchema,
   type AttributeSuggestionDto,
@@ -99,13 +100,19 @@ async function loadSession(db: Database, userId: string) {
   if (!user) throw notFound("User not found");
   // Roll an ended season first, so a returning player isn't sent into a fresh onboarding.
   await ensureCurrentSeason(db, userId);
-  const period = seasonForDate(localDateIn(user.timezone));
+  const today = localDateIn(user.timezone);
+  const period = seasonForDate(today);
+  // An onboarding left unfinished when the month turned carries on in the new season.
+  await seasonRepo.moveSetupTo(db, userId, period);
   let season = await seasonRepo.findOrCreate(db, userId, period);
   // Free accounts play Growth seasons (DESIGN.md §8.9), including a setup started before.
   if (!isPremiumRole(user.role) && season.status === "setup" && season.mode === "rating") {
     await setSeasonMode(db, season.id, "growth");
     season = { ...season, mode: "growth" };
   }
+  // Whoever gets rated this late plays the rest of the season as a preseason (DESIGN.md §7.1).
+  // It's saved once they're rated; until then it follows the calendar.
+  if (season.status === "setup") season = { ...season, preseason: isPreseason(today, season) };
   // Players who already gave a date of birth start at their goals.
   const session = await onboardingRepo.findOrCreate(
     db,
@@ -632,6 +639,7 @@ export async function rateInitial(
     await reportPriorities(tx, userId, season.id, goalsOf(session));
     await seasonRepo.update(tx, season.id, {
       status: "active",
+      preseason: season.preseason,
       archetype: output.archetype.name.trim(),
       archetypeDescription: output.archetype.description.trim(),
     });
@@ -698,6 +706,7 @@ async function rateFromCombine(
     await reportPriorities(tx, userId, season.id, goalsOf(session));
     await seasonRepo.update(tx, season.id, {
       status: "active",
+      preseason: season.preseason,
       archetype: archetype.name,
       archetypeDescription: archetype.description,
     });

@@ -1,3 +1,4 @@
+import { seasonTitle } from "@rlo/shared";
 import { useEffect, useState } from "react";
 import { useOnboarding, useSaveTree } from "../../api/onboarding";
 import { ErrorNote } from "./ErrorNote";
@@ -51,7 +52,7 @@ export function OnboardingPage() {
   return (
     <div className="space-y-8 pt-4">
       <header className="space-y-4">
-        <p className="text-sm uppercase tracking-[0.3em] text-neon">Season {state.season.label}</p>
+        <p className="text-sm uppercase tracking-[0.3em] text-neon">{seasonTitle(state.season)}</p>
         <h1 className="font-display text-4xl font-bold uppercase md:text-5xl">
           Create your player
         </h1>

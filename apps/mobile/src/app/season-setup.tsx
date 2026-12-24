@@ -40,7 +40,12 @@ export default function SeasonSetupScreen() {
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }} keyboardVerticalOffset={100}>
       <Screen eyebrow={`Season ${setup.data.label}`} title="Season setup">
         <Muted>
-          Your ratings carried over{setup.data.previous ? ` from ${setup.data.previous.label}` : ""}
+          Your ratings carried over
+          {setup.data.first
+            ? " from preseason"
+            : setup.data.previous
+              ? ` from ${setup.data.previous.label}`
+              : ""}
           . Rename, add, move or remove categories and attributes until {setup.data.setupEndsOn}.
           New attributes get starting ratings from {talk.scout}; removed ones keep their history.
         </Muted>

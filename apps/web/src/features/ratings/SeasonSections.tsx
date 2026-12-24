@@ -1,7 +1,27 @@
+import { localDateIn, tipOff, type SeasonDto } from "@rlo/shared";
 import { Link } from "react-router";
+import { useMe } from "../../api/hooks";
 import { useSeasonCards, useSeasonSetup } from "../../api/seasons";
 import { OvrBadge } from "../../components/OvrBadge";
 import { formatScore, seasonCardScores } from "../../components/score";
+
+/** A late joiner's days before their first full season (DESIGN.md §7.1). */
+export function PreseasonBanner({ season }: { season: SeasonDto }) {
+  const me = useMe();
+  if (!season.preseason) return null;
+  const today = localDateIn(me.data?.timezone ?? "UTC");
+  return (
+    <div className="rounded-xl border border-neon/40 bg-neon/5 p-4 text-left text-sm">
+      <span className="font-display uppercase tracking-wider text-neon">
+        Preseason: {tipOff(season.endsOn, today)}.
+      </span>{" "}
+      <span className="text-court-300">
+        Everything you log counts toward your rating, but not toward the leaderboards. Your ratings
+        carry over when the season starts.
+      </span>
+    </div>
+  );
+}
 
 /** Shown while a freshly rolled season can still be reshaped. */
 export function NewSeasonBanner() {
@@ -11,7 +31,9 @@ export function NewSeasonBanner() {
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neon/40 bg-neon/5 p-4">
       <p className="text-sm">
         <span className="font-display uppercase tracking-wider text-neon">
-          Season {setup.data.label} has begun.
+          {setup.data.first
+            ? `Your first season has begun: ${setup.data.label}.`
+            : `Season ${setup.data.label} has begun.`}
         </span>{" "}
         <span className="text-court-300">
           Your ratings carried over. You can reshape your categories and pick how the season is

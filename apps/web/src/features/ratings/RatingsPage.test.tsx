@@ -40,6 +40,7 @@ const ratings: RatingsDto = {
     endsOn: "2026-12-31",
     status: "active",
     mode: "rating",
+    preseason: false,
   },
   projectedThrough: null,
   archetype: { name: "Desk Athlete", description: "Strong at work." },
@@ -74,6 +75,28 @@ function renderPage() {
 describe("RatingsPage", () => {
   beforeEach(() => {
     mockedApi.mockReset();
+  });
+
+  it("counts down to the first season in preseason", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-29T12:00:00Z") });
+    try {
+      mockedApi.mockImplementation(async (path: string) => {
+        if (path === "/ratings") {
+          return { ...ratings, season: { ...ratings.season, label: "2026-12", preseason: true } };
+        }
+        if (path.startsWith("/ratings/history")) return { dates: [], series: [] };
+        if (path === "/me") return { displayName: "Peter", timezone: "UTC" };
+        if (path === "/badges") return { progress: [], personal: [], recent: [] };
+        return [];
+      });
+      renderPage();
+      expect(
+        await screen.findByText("Preseason: Season 2027-01 tips off in 3 days."),
+      ).toBeInTheDocument();
+      expect(screen.getByText(/Desk Athlete · Preseason/)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("shows the card and expands an attribute's rationale", async () => {

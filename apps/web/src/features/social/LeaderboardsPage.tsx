@@ -1,12 +1,14 @@
 import {
   LEADERBOARD_BOARDS,
   LEADERBOARD_MIN_RECAPPED_DAYS,
+  nextSeason,
   SEASON_MODES,
   type LeaderboardDto,
   type LeaderboardEntryDto,
   type LeaderboardScope,
   type SeasonMode,
 } from "@rlo/shared";
+import { shortDate } from "../../lib/format";
 import { Link, useSearchParams } from "react-router";
 import { useLeaderboard } from "../../api/social";
 import { formatScore, scoreColor } from "../../components/score";
@@ -100,7 +102,13 @@ export function LeaderboardsPage() {
       <ErrorNote error={leaderboard.error} />
       {leaderboard.data && (
         <>
-          {leaderboard.data.myMode && leaderboard.data.myMode !== leaderboard.data.mode ? (
+          {leaderboard.data.preseasonEndsOn ? (
+            <p className="rounded-xl border border-court-700 bg-court-900/60 p-4 text-sm text-court-300">
+              You're in preseason, so you're not on the boards yet. You join them when Season{" "}
+              {nextSeason(leaderboard.data.preseasonEndsOn).label} starts on{" "}
+              {shortDate(nextSeason(leaderboard.data.preseasonEndsOn).startsOn)}.
+            </p>
+          ) : leaderboard.data.myMode && leaderboard.data.myMode !== leaderboard.data.mode ? (
             <p className="rounded-xl border border-court-700 bg-court-900/60 p-4 text-sm text-court-300">
               You're playing {modeName(talk, leaderboard.data.myMode)} this season, so you rank on
               the{" "}
@@ -126,6 +134,8 @@ export function LeaderboardsPage() {
 }
 
 function Board({ data }: { data: LeaderboardDto }) {
+  // The preseason note above already says why this is empty.
+  if (!data.entries.length && data.preseasonEndsOn) return null;
   if (!data.entries.length) {
     return (
       <p className="rounded-xl border border-court-800 p-6 text-center text-court-500">

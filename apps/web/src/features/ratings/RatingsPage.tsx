@@ -16,7 +16,7 @@ import { ErrorNote } from "../onboarding/ErrorNote";
 import { ChangeList } from "./ActivityPage";
 import { BadgesSection } from "./BadgesSection";
 import { DecayCard } from "./DecayCard";
-import { NewSeasonBanner, PastSeasons } from "./SeasonSections";
+import { NewSeasonBanner, PastSeasons, PreseasonBanner } from "./SeasonSections";
 import { GoalEditor } from "./GoalEditor";
 import { CONFIDENCE_LABEL } from "./labels";
 import { DebugJson } from "../../components/debug/Debug";
@@ -57,6 +57,7 @@ export function RatingsPage() {
 
   return (
     <div className="space-y-10 pt-4">
+      <PreseasonBanner season={data.season} />
       <NewSeasonBanner />
       <SectionNav sections={RATINGS_SECTIONS} />
       <div id="card" className="grid scroll-mt-16 gap-8 md:grid-cols-[1fr_1.2fr] md:items-start">
@@ -80,9 +81,11 @@ export function RatingsPage() {
                 <span className="font-display uppercase tracking-wider text-neon">
                   {talk.growthMode}.
                 </span>{" "}
-                Every number this season is points gained since it started. Gains add up; decay and
-                off days never take them away. Your rating keeps running underneath, and only you
-                can see it.
+                {data.season.preseason
+                  ? "Every number is your preseason gains, and goes back to 0 when your first season starts."
+                  : "Every number this season is points gained since it started."}{" "}
+                Gains add up; decay and off days never take them away. Your rating keeps running
+                underneath, and only you can see it.
               </p>
               {root && <HiddenRating rating={root.rating} className="mt-1" />}
             </div>

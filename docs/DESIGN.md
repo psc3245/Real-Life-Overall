@@ -99,6 +99,7 @@ The spiritual predecessor is the Habit Tracker ([frontend](https://github.com/ps
 | **Cut** | A bad habit the player is quitting: any amount is a slip (§7.17). |
 | **Block** | A logged urge the player resisted on a cut habit. |
 | **Season** | A calendar month (a quarter before 2026-12). It sets the structure lock, the recalibration point and the archive boundary. |
+| **Preseason** | The rest of a season for a player first rated in its last 5 days: everything works, nothing goes on the record (§7.1). |
 | **Ratings Update** | The league calibration applied at season rollover: a `ratings_update` event per leaf, with a reason (§4.8). |
 | **Elite Club** | Players with a verified rating of 90+ in an attribute (§4.8). |
 | **Pause** | A user-declared period (vacation or injury) during which decay doesn't apply. |
@@ -424,7 +425,13 @@ These differ from **goals with a deadline** (§7.4), which count toward a number
   - the old season's tree and values are archived as a **season card**;
   - in season setup, the user can edit structure and weights and retake questionnaires for changed or new nodes;
   - the LLM recalibrates the starting values, writing `recalibration` events;
-  - A player who onboards mid-month gets a shortened first season (§13).
+  - A player who onboards mid-month gets a shortened first season (§13), or a preseason if it's nearly over;
+  - an onboarding left unfinished when the month turns moves into the new season with its goals, tree and answers (`moveSetupTo`).
+- **Preseason** (added 2026-12-24): a player first rated in a season's last 5 days (`PRESEASON_DAYS`) plays the rest of it as a preseason (`seasons.preseason`, set when onboarding completes, migration `0050_preseason`).
+  - Ratings, recaps, habits, charts and badges all work as usual, so nothing is held back in their first days.
+  - It's off the record: "Preseason" replaces the season label, the player is on no leaderboard (their card is labeled `PRESEASON_LABEL`, which matches no season's boards), and it never becomes a season card.
+  - Rollover works as for any season: ratings and goals carry over, growth starts again from 0, and setup is open for 5 days ("Your first season has begun"). A Souls preseason hands on its levels and souls but doesn't count as a New Game+ cycle.
+  - The Ratings page and the reveal count down to the first season ("Season 2027-01 tips off in 3 days").
 
 ### 7.2 Visualizations (Phase 3, plus basics earlier)
 - Rating history line charts (Overall, categories, any node)
