@@ -1,4 +1,4 @@
-import { addDays } from "./dates";
+import { addDays, daysBetween } from "./dates";
 
 export interface SeasonPeriod {
   label: string;
@@ -37,6 +37,40 @@ export function seasonForDate(localDate: string): SeasonPeriod {
     startsOn: `${year}-${pad(startMonth)}-01`,
     endsOn: endsOn > cutoff ? cutoff : endsOn,
   };
+}
+
+/** Players first rated in a season's last days play them as a preseason (DESIGN.md §7.1). */
+export const PRESEASON_DAYS = 5;
+
+/** What a preseason is called wherever a season's label would show. */
+export const PRESEASON_LABEL = "Preseason";
+
+/** Whether getting a first rating on `today` starts a preseason: the season's last days. */
+export function isPreseason(today: string, season: { endsOn: string }): boolean {
+  return today > addDays(season.endsOn, -PRESEASON_DAYS);
+}
+
+/** The season's label, or "Preseason". */
+export function seasonName(season: { label: string; preseason: boolean }): string {
+  return season.preseason ? PRESEASON_LABEL : season.label;
+}
+
+/** The season's label as a heading: "Season 2026-12", or "Preseason". */
+export function seasonTitle(season: { label: string; preseason: boolean }): string {
+  return season.preseason ? PRESEASON_LABEL : `Season ${season.label}`;
+}
+
+/** The season after one ending on `endsOn`: a preseason player's first. */
+export function nextSeason(endsOn: string): SeasonPeriod {
+  return seasonForDate(addDays(endsOn, 1));
+}
+
+/** "Season 2027-01 tips off in 3 days", for a preseason ending on `endsOn`. */
+export function tipOff(endsOn: string, today: string): string {
+  const next = nextSeason(endsOn);
+  const days = daysBetween(today, next.startsOn);
+  const when = days <= 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`;
+  return `Season ${next.label} tips off ${when}`;
 }
 
 /** The calendar date (YYYY-MM-DD) for `instant` in an IANA timezone. */

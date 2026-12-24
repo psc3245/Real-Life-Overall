@@ -5,6 +5,7 @@ import { Animated, StyleSheet, Text, View } from "react-native";
 import { useMe } from "@/api/hooks";
 import { useSetOnboardingMode } from "@/api/onboarding";
 import { useReducedMotion } from "@/lib/motion";
+import { PreseasonBanner } from "@/components/SeasonSections";
 import { useTalk } from "@/lib/talk";
 import { useRateInitial, useRatings } from "@/api/ratings";
 import { colors, fonts, space } from "@/lib/theme";
@@ -46,7 +47,11 @@ function ReadyToRate({ state }: { state: OnboardingStateDto }) {
         That&apos;s everything needed. Your starting ratings are set once and then move with what
         you log.
       </Muted>
-      <Text style={styles.eyebrow}>How should your season be scored?</Text>
+      <Text style={styles.eyebrow}>
+        {state.season.preseason
+          ? "How should your preseason be scored?"
+          : "How should your season be scored?"}
+      </Text>
       <ModePicker
         value={state.season.mode}
         disabled={setMode.isPending || rate.isPending}
@@ -129,11 +134,13 @@ function Reveal() {
             <Muted style={{ textAlign: "center" }}>{archetype.description}</Muted>
           </View>
         )}
+        <PreseasonBanner season={ratings.data.season} />
         {growth && (
           <View style={{ alignItems: "center", gap: space.xs }}>
             <Muted style={{ textAlign: "center" }}>
               You&apos;re playing {talk.growthMode}: everyone starts at +0 and every point you gain
-              this season counts. Your scouting ratings keep running underneath, visible only to you
+              this {ratings.data.season.preseason ? "preseason" : "season"} counts. Your scouting
+              ratings keep running underneath, visible only to you
               {premium ? "." : " on Premium."}
             </Muted>
             {premium && (

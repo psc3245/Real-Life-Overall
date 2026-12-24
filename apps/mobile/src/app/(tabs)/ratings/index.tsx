@@ -1,4 +1,4 @@
-import type { RatedNodeDto, RatingsDto } from "@rlo/shared";
+import { seasonName, type RatedNodeDto, type RatingsDto } from "@rlo/shared";
 import * as Sharing from "expo-sharing";
 import { Link, router } from "expo-router";
 import { useRef, useState, type ComponentRef } from "react";
@@ -17,7 +17,7 @@ import { PlayerCard } from "@/components/PlayerCard";
 import { StatBar } from "@/components/ratings";
 import { HiddenRating, useScore } from "@/components/score";
 import { useTalk } from "@/lib/talk";
-import { NewSeasonBanner, PastSeasons } from "@/components/SeasonSections";
+import { NewSeasonBanner, PastSeasons, PreseasonBanner } from "@/components/SeasonSections";
 import {
   Body,
   Button,
@@ -57,7 +57,8 @@ export default function RatingsScreen() {
   const categories = data.nodes.filter((n) => n.parentId === root?.id);
 
   return (
-    <Screen eyebrow={data.season.label} title="Ratings" onRefresh={refresh}>
+    <Screen eyebrow={seasonName(data.season)} title="Ratings" onRefresh={refresh}>
+      <PreseasonBanner season={data.season} />
       <NewSeasonBanner />
       <ExportableCard
         ratings={data}
@@ -70,9 +71,11 @@ export default function RatingsScreen() {
           <Card style={{ gap: space.xs, borderColor: colors.neonDim }}>
             <Muted>
               <Text style={{ color: colors.neon, fontWeight: "700" }}>{talk.growthMode}. </Text>
-              Every number this season is points gained since it started. Gains add up; decay and
-              off days never take them away. Your rating keeps running underneath, and only you can
-              see it.
+              {data.season.preseason
+                ? "Every number is your preseason gains, and goes back to 0 when your first season starts."
+                : "Every number this season is points gained since it started."}{" "}
+              Gains add up; decay and off days never take them away. Your rating keeps running
+              underneath, and only you can see it.
             </Muted>
             {root && <HiddenRating rating={root.rating} />}
           </Card>

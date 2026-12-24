@@ -57,6 +57,8 @@ export interface SeasonDetailDto {
   startsOn: string;
   endsOn: string;
   current: boolean;
+  /** Played before the player's first full season (DESIGN.md §7.1). */
+  preseason: boolean;
   mode: SeasonMode;
   /** Last day covered: today while the season runs, its end once archived. */
   through: string;
@@ -82,7 +84,9 @@ export interface SeasonSetupDto {
   /** Last day the tree can be edited; null when this season can't be set up (first season). */
   setupEndsOn: string | null;
   editable: boolean;
-  /** Last season's card, for comparison while editing. */
+  /** The player's first full season, after a preseason (DESIGN.md §7.1). */
+  first: boolean;
+  /** Last season's card, for comparison while editing; null after a preseason. */
   previous: SeasonCardDto | null;
 }
 

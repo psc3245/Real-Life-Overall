@@ -2,6 +2,7 @@ import {
   isRequired,
   leafIds,
   MAX_SHORT_TEXT_ANSWER,
+  nextSeason,
   unansweredRequired,
   validateAnswer,
   type AnswerValue,
@@ -65,7 +66,9 @@ function ScoutingIntro({
           for your {attributes} attributes. Answers save as you go.
         </Muted>
         <Muted style={{ color: colors.court500, fontSize: 13 }}>
-          Starting locks your build and weights for Season {state.season.label}.
+          {state.season.preseason
+            ? `Starting locks your build and weights until Season ${nextSeason(state.season.endsOn).label} starts, when you can change them.`
+            : `Starting locks your build and weights for Season ${state.season.label}.`}
         </Muted>
       </Card>
       <Card style={[{ gap: space.sm }, premium && styles.picked]}>

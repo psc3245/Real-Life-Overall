@@ -550,7 +550,7 @@ export async function runWeeklyReview(
     ...(cap ? [`${SALARY_CAP_WEEK_HEADING}:\n${cap}`] : []),
     ...(cuts ? [`${CUTS_WEEK_HEADING}:\n${cuts}`] : []),
     `The user's ${growthMode ? "growth targets (points to gain by season end)" : ctx.season.mode === "souls" ? "level targets (stat levels 1-99, not ratings)" : "goal ratings"}:\n${goalLines.join("\n") || "(none set)"}`,
-    `Season: ${ctx.season.label}, ends ${ctx.season.endsOn} (${daysBetween(week.end, ctx.season.endsOn)} days after this week).`,
+    `Season: ${ctx.season.preseason ? "preseason, before their first full season" : ctx.season.label}, ends ${ctx.season.endsOn} (${daysBetween(week.end, ctx.season.endsOn)} days after this week).`,
     `Current archetype: ${archetype ? `${archetype.name}: ${archetype.description}` : "(none)"}`,
     `Related older days:\n${renderMemories(memories) || "(none)"}`,
     `Scouting Report:\n${renderScoutingReport(report, ctx, refById)}`,

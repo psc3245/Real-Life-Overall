@@ -300,7 +300,7 @@ async function buildContext(db: Database, userId: string, date?: string) {
       ? `Scouting Report:\n${renderScoutingReport(report, ctx, refs.refById)}`
       : "The user hasn't finished onboarding, so there is no rating yet.",
     ctx &&
-      `Ratings this season (${ctx.season.label}, ends ${ctx.season.endsOn}):\n` +
+      `Ratings this season (${ctx.season.preseason ? "preseason, before their first full season" : ctx.season.label}, ends ${ctx.season.endsOn}):\n` +
         renderTree(toPromptNodes(ctx.nodes, refs.refById, values), true),
     ctx &&
       growth &&

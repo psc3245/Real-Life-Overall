@@ -1,4 +1,10 @@
-import type { RatedNodeDto, SeasonDetailDto, SeasonDetailNode, SeasonMode } from "@rlo/shared";
+import {
+  seasonName,
+  type RatedNodeDto,
+  type SeasonDetailDto,
+  type SeasonDetailNode,
+  type SeasonMode,
+} from "@rlo/shared";
 import type { ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
@@ -92,7 +98,7 @@ function Season({ s }: { s: SeasonDetailDto }) {
             ← History
           </Link>
           <h1 className="flex flex-wrap items-center gap-3 font-display text-4xl font-bold uppercase md:text-5xl">
-            {s.label}
+            {seasonName(s)}
             <span
               className={`rounded border px-2 py-0.5 text-sm ${s.current ? "border-neon/50 text-neon" : "border-court-700 text-court-300"}`}
             >

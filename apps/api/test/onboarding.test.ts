@@ -1,6 +1,11 @@
-import type { OnboardingStateDto, WeightSuggestionDto } from "@rlo/shared";
+import {
+  addDays,
+  seasonForDate,
+  type OnboardingStateDto,
+  type WeightSuggestionDto,
+} from "@rlo/shared";
 import { describe, expect, it } from "vitest";
-import { onboardingSessions, ratingNodes } from "../src/db/schema";
+import { onboardingSessions, ratingNodes, seasons } from "../src/db/schema";
 import { createTestApp, jsonResult } from "./helpers";
 
 const tree = {
@@ -25,6 +30,22 @@ describe("onboarding", () => {
     expect(state.season.label).toMatch(/^\d{4}-\d{2}$/);
     expect(state.season.status).toBe("setup");
     expect(state.nodes).toEqual([]);
+  });
+
+  it("keeps an unfinished onboarding when a new month starts", async () => {
+    const { request, db } = await createTestApp();
+    await request("/onboarding/tree", { method: "PUT", ...json(tree) });
+    const before = (await (await request("/onboarding")).json()) as OnboardingStateDto;
+    // Started last season, and never finished.
+    const last = seasonForDate(addDays(before.season.startsOn, -1));
+    await db.update(seasons).set(last);
+
+    const after = (await (await request("/onboarding")).json()) as OnboardingStateDto;
+    expect(after.season).toEqual(before.season);
+    expect(after.stage).toBe("weights");
+    expect(after.nodes).toEqual(before.nodes);
+    expect(await db.select().from(seasons)).toHaveLength(1);
+    expect(await db.select().from(onboardingSessions)).toHaveLength(1);
   });
 
   it("saves a tree with an Overall root and computed depths", async () => {

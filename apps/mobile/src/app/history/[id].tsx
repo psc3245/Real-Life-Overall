@@ -1,4 +1,10 @@
-import type { RatedNodeDto, SeasonDetailDto, SeasonDetailNode, SeasonMode } from "@rlo/shared";
+import {
+  seasonName,
+  type RatedNodeDto,
+  type SeasonDetailDto,
+  type SeasonDetailNode,
+  type SeasonMode,
+} from "@rlo/shared";
 import { Link, useLocalSearchParams } from "expo-router";
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -85,7 +91,7 @@ function Season({ s }: { s: SeasonDetailDto }) {
   return (
     <Screen
       eyebrow={s.current ? "In progress" : "Final"}
-      title={s.label}
+      title={seasonName(s)}
       subtitle={`${seasonDates(s.startsOn, s.endsOn)}${s.archetype ? ` · ${s.archetype}` : ""}`}
     >
       {root?.end != null && (
